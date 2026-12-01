@@ -3,8 +3,3 @@
 @use "./home/components/home-banner";
 @use "./course-about/CourseAboutPage";
 @use "./generic/cards";
-
-:root {
-  --catalog-course-badge-background-color: var(--pgn-color-light-500);
-  --catalog-course-badge-color: black;
-}
