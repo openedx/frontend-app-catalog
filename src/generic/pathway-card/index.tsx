@@ -45,7 +45,7 @@ export const PathwayCard = ({
       // TODO: Temporary use of `d-flex` to fix alignment. Remove once the related Paragon issue
       // (https://github.com/openedx/paragon/issues/3792) is resolved.
       className={`d-flex ${isExtraSmall ? 'w-100' : ''}`}
-      isClickable={!isLoading}
+      isClickable={!isLoading && Boolean(pathwayDetailUrl)}
       isLoading={isLoading}
       data-testid="pathway-card"
     >

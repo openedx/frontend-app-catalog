@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { IntlProvider } from '@openedx/frontend-base';
+import { IntlProvider, resolveRouteByRole } from '@openedx/frontend-base';
 
 import { DATE_FORMAT_OPTIONS } from '@src/constants';
 import { PathwayCard as ActualPathwayCard } from '.';
@@ -36,6 +36,16 @@ const props = {
 describe('PathwayCard', () => {
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('does not look clickable when the pathway detail route is missing', () => {
+    (resolveRouteByRole as jest.Mock).mockReturnValueOnce(undefined);
+
+    render(<PathwayCard {...props} />);
+
+    const card = screen.getByTestId('pathway-card');
+    expect(card.tagName).toBe('DIV');
+    expect(card).not.toHaveClass('clickable');
   });
 
   it('renders pathway information and start date', () => {
