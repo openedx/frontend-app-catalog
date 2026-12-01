@@ -7,7 +7,7 @@
 
 ### Slot Props
 
-* `displayData?: CatalogSearchResponse` — the catalog search response containing results, total count, aggregations, and other metadata.
+* `displayData?: CourseListSearchResponse` — the catalog search response for courses only containing results, total count, aggregations, and other metadata.
 * `totalCourses: number` — the total number of courses available in the catalog.
 * `pageCount: number` — the total number of pages available for pagination, calculated from total courses and page size.
 * `pageIndex: number` — the zero-based index of the currently active page in the table.
