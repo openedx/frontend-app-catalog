@@ -1,3 +1,6 @@
+> [!WARNING]
+> `org.openedx.frontend.slot.catalog.courseCatalogDataTable.v1` is deprecated and will be removed in a future release. Use `org.openedx.frontend.slot.catalog.catalogDataTable.v1` instead.
+
 # Course Catalog Data Table Slot
 
 ### Slot ID: `org.openedx.frontend.slot.catalog.courseCatalogDataTable.v1`

@@ -1,4 +1,4 @@
-import type { DataTableFilter } from './types';
+import type { CatalogSearchResponse, CourseListSearchResponse, DataTableFilter } from './types';
 
 /**
  * Checks if a value is valid.
@@ -53,4 +53,24 @@ export const transformDataTableFilters = (
   return Object.fromEntries(
     Object.entries(grouped).map(([id, set]) => [id, Array.from(set)]),
   );
+};
+
+/**
+ * Narrows a mixed response to the course-only shape the pre-pathway slots
+ * received. Pathway rows are dropped and the remaining rows are passed
+ * through unchanged.
+ */
+export const toCourseResponse = (
+  data?: CatalogSearchResponse,
+): CourseListSearchResponse | undefined => {
+  if (!data) {
+    return undefined;
+  }
+
+  return {
+    ...data,
+    results: data.results.filter(
+      (result) => result.type === 'course',
+    ) as CourseListSearchResponse['results'],
+  };
 };
