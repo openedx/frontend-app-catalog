@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
-  Card, useMediaQuery, breakpoints, Badge,
+  Card, useMediaQuery, breakpoints,
 } from '@openedx/paragon';
 import { resolveRouteByRole, useIntl } from '@openedx/frontend-base';
 
@@ -10,6 +10,7 @@ import { IMAGE_PLACEHOLDER, resolveImageUrl } from '../course-image';
 import type { CourseCardProps } from './types';
 import messages from './messages';
 import { getStartDateDisplay } from './utils';
+import CatalogCardBadge from '../catalog-card-badge';
 
 export const CourseCard = ({
   isLoading,
@@ -51,16 +52,15 @@ export const CourseCard = ({
         skeletonDuringImageLoad
       />
       {!isLoading && (
-        <Badge
-          className="catalog-card-badge course-card-badge position-absolute py-1 px-2"
-        >
-          {intl.formatMessage(messages.course)}
-        </Badge>
+        <CatalogCardBadge
+          className="bg-light-500 text-dark-900"
+          label={intl.formatMessage(messages.course)}
+        />
       )}
       <Card.Header
         title={(
           <>
-            <div className="catalog-card-org">{courseOrg}</div>
+            <div className="x-small font-weight-normal text-gray-700">{courseOrg}</div>
             {courseName}
           </>
         )}

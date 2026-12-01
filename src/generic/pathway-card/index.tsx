@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FormattedMessage, resolveRouteByRole, useIntl } from '@openedx/frontend-base';
 import {
-  Badge, Card, Icon, Stack, breakpoints, useMediaQuery,
+  Card, Icon, Stack, breakpoints, useMediaQuery,
 } from '@openedx/paragon';
 import { FormatListBulleted } from '@openedx/paragon/icons';
 
@@ -11,6 +11,7 @@ import { IMAGE_PLACEHOLDER, resolveImageUrl } from '../course-image';
 import messages from './messages';
 import type { PathwayCardProps } from './types';
 import { getStartDateDisplay } from '../course-card/utils';
+import CatalogCardBadge from '../catalog-card-badge';
 
 export const PathwayCard = ({
   isLoading,
@@ -37,6 +38,7 @@ export const PathwayCard = ({
   const pathwayDetailUrl = pathwayId
     ? resolveRouteByRole(pathwayDetailRole, { pathwayId })?.url
     : undefined;
+  const categoryBadgeLabel = (categoryLabel || '').trim();
 
   return (
     <Card
@@ -55,21 +57,17 @@ export const PathwayCard = ({
         srcAlt={name}
         skeletonDuringImageLoad
       />
-      {(categoryLabel || '').trim() && (
-        <Badge
-          className="catalog-card-badge position-absolute py-1 px-2"
-          style={{
-            backgroundColor: categoryBackgroundColor,
-            color: categoryTextColor,
-          }}
-        >
-          {categoryLabel}
-        </Badge>
+      {categoryBadgeLabel && (
+        <CatalogCardBadge
+          label={categoryBadgeLabel}
+          backgroundColor={categoryBackgroundColor}
+          textColor={categoryTextColor}
+        />
       )}
       <Card.Header
         title={(
           <>
-            <div className="catalog-card-org">{org}</div>
+            <div className="x-small font-weight-normal text-gray-700">{org}</div>
             {name}
           </>
         )}

@@ -56,7 +56,8 @@ describe('CourseCard', () => {
 
     expect(screen.getByText(messages.course.defaultMessage)).toHaveClass(
       'catalog-card-badge',
-      'course-card-badge',
+      'bg-light-500',
+      'text-dark-900',
     );
   });
 
