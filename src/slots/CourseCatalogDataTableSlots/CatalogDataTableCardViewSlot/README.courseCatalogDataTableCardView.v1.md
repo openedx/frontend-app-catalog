@@ -7,7 +7,7 @@
 
 ### Slot Props
 
-* `displayData?: CatalogSearchResponse` — the catalog search response (results, total count, aggregations, and other metadata).
+* `displayData?: CourseListSearchResponse` — the catalog search response (results, total count, aggregations, and other metadata) including only courses.
 
 ## Description
 
