@@ -2,9 +2,9 @@
 
 ### Slot ID: `org.openedx.frontend.slot.catalog.catalogDataTableCardView.v1`
 
-> **Deprecated id:** `org.openedx.frontend.slot.catalog.catalogDataTableCardView.v1` is still rendered for compatibility. It still receives a course-only `CourseListSearchResponse`. New code should use the id above.
+> **Deprecated id:** `org.openedx.frontend.slot.catalog.courseCatalogDataTableCardView.v1` is still rendered for compatibility. It still receives a course-only `CourseListSearchResponse`. New code should use the id above.
 
-> **Previous documentation:** [README.catalogDataTableCardView.v1.md](./README.catalogDataTableCardView.v1.md).
+> **Previous documentation:** [README.courseCatalogDataTableCardView.v1.md](./README.courseCatalogDataTableCardView.v1.md).
 
 ### Slot Props
 
