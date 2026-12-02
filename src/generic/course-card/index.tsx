@@ -60,7 +60,7 @@ export const CourseCard = ({
       <Card.Header
         title={(
           <>
-            <div className="x-small font-weight-normal text-gray-700">{courseOrg}</div>
+            <div className="micro font-weight-normal text-gray-700">{courseOrg}</div>
             {courseName}
           </>
         )}
