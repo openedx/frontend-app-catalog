@@ -20,7 +20,7 @@ const CatalogCardBadge = ({
 }: CatalogCardBadgeProps) => (
   <Badge
     className={classNames(
-      'catalog-card-badge position-absolute py-1 px-2 font-weight-normal',
+      'position-absolute m-3',
       className,
     )}
     style={backgroundColor && textColor ? {

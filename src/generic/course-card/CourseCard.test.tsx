@@ -55,7 +55,8 @@ describe('CourseCard', () => {
     renderComponent();
 
     expect(screen.getByText(messages.course.defaultMessage)).toHaveClass(
-      'catalog-card-badge',
+      'position-absolute',
+      'm-3',
       'bg-light-500',
       'text-dark-900',
     );

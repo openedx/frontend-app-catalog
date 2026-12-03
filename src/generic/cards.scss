@@ -1,4 +1,6 @@
-.catalog-card-badge {
-  top: 1rem;
-  inset-inline-start: 1rem;
+// Paragon's data table wrapper sets font-size to 87.5%, which shrinks the
+// relative sizes inside the cards (the badge and the footer date). Restore the
+// base size on the card grid so the catalog cards match the home page.
+.catalog-card-view {
+  font-size: var(--pgn-typography-font-size-base);
 }
