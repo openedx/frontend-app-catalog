@@ -7,11 +7,12 @@ import { FormatListBulleted } from '@openedx/paragon/icons';
 
 import { pathwayDetailRole } from '@src/constants';
 
+import CatalogCardBadge from '../catalog-card-badge';
+import CatalogCardTitle from '../catalog-card-title';
+import { getStartDateDisplay } from '../course-card/utils';
 import { IMAGE_PLACEHOLDER, resolveImageUrl } from '../course-image';
 import messages from './messages';
 import type { PathwayCardProps } from './types';
-import { getStartDateDisplay } from '../course-card/utils';
-import CatalogCardBadge from '../catalog-card-badge';
 
 export const PathwayCard = ({
   isLoading,
@@ -66,10 +67,9 @@ export const PathwayCard = ({
       )}
       <Card.Header
         title={(
-          <>
-            <div className="x-small font-weight-normal text-gray-700">{org}</div>
+          <CatalogCardTitle org={org}>
             {name}
-          </>
+          </CatalogCardTitle>
         )}
         subtitle={itemCount !== undefined && (
           <Stack gap={1} direction="horizontal">

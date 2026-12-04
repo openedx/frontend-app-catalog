@@ -6,11 +6,12 @@ import { resolveRouteByRole, useIntl } from '@openedx/frontend-base';
 
 import { courseAboutRole } from '@src/constants';
 
+import CatalogCardBadge from '../catalog-card-badge';
+import CatalogCardTitle from '../catalog-card-title';
 import { IMAGE_PLACEHOLDER, resolveImageUrl } from '../course-image';
 import type { CourseCardProps } from './types';
 import messages from './messages';
 import { getStartDateDisplay } from './utils';
-import CatalogCardBadge from '../catalog-card-badge';
 
 export const CourseCard = ({
   isLoading,
@@ -59,10 +60,9 @@ export const CourseCard = ({
       )}
       <Card.Header
         title={(
-          <>
-            <div className="micro font-weight-normal text-gray-700">{courseOrg}</div>
+          <CatalogCardTitle org={courseOrg}>
             {courseName}
-          </>
+          </CatalogCardTitle>
         )}
         subtitle={courseNumber}
         size="sm"
