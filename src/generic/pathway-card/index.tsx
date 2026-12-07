@@ -5,12 +5,12 @@ import {
 } from '@openedx/paragon';
 import { FormatListBulleted } from '@openedx/paragon/icons';
 
+import noCourseImg from '@src/assets/images/no-course-image.svg';
 import { pathwayDetailRole } from '@src/constants';
 
 import CatalogCardBadge from '../catalog-card-badge';
 import CatalogCardTitle from '../catalog-card-title';
-import { getStartDateDisplay } from '../course-card/utils';
-import { IMAGE_PLACEHOLDER, resolveImageUrl } from '../course-image';
+import { getFullImageUrl, getStartDateDisplay } from '../course-card/utils';
 import messages from './messages';
 import type { PathwayCardProps } from './types';
 
@@ -53,8 +53,8 @@ export const PathwayCard = ({
       data-testid="pathway-card"
     >
       <Card.ImageCap
-        src={resolveImageUrl(imageUrl)}
-        fallbackSrc={IMAGE_PLACEHOLDER}
+        src={getFullImageUrl(imageUrl)}
+        fallbackSrc={noCourseImg}
         srcAlt={name}
         skeletonDuringImageLoad
       />

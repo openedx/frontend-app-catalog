@@ -4,14 +4,14 @@ import {
 } from '@openedx/paragon';
 import { resolveRouteByRole, useIntl } from '@openedx/frontend-base';
 
+import noCourseImg from '@src/assets/images/no-course-image.svg';
 import { courseAboutRole } from '@src/constants';
 
 import CatalogCardBadge from '../catalog-card-badge';
 import CatalogCardTitle from '../catalog-card-title';
-import { IMAGE_PLACEHOLDER, resolveImageUrl } from '../course-image';
 import type { CourseCardProps } from './types';
 import messages from './messages';
-import { getStartDateDisplay } from './utils';
+import { getFullImageUrl, getStartDateDisplay } from './utils';
 
 export const CourseCard = ({
   isLoading,
@@ -47,8 +47,8 @@ export const CourseCard = ({
       data-testid="course-card"
     >
       <Card.ImageCap
-        src={resolveImageUrl(courseImageUrl)}
-        fallbackSrc={IMAGE_PLACEHOLDER}
+        src={getFullImageUrl(courseImageUrl)}
+        fallbackSrc={noCourseImg}
         srcAlt={`${courseName} ${courseNumber}`}
         skeletonDuringImageLoad
       />
