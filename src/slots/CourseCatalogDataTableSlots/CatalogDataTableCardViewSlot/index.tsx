@@ -29,7 +29,6 @@ const CatalogDataTableCardViewSlot = ({ displayData }: CatalogDataTableCardViewS
         displayData={courseDisplayData}
       >
         <CardView
-          className="catalog-card-view"
           CardComponent={CatalogDataTableCourseCardSlot}
           skeletonCardCount={Math.min(displayData?.total ?? DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZE)}
         />
