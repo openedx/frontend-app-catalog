@@ -13,18 +13,13 @@ export const IMAGE_PLACEHOLDER = noCourseImg;
 /**
  * Resolves a site-relative image path to the URL the browser should load.
  *
- * - An already-absolute http(s) URL is returned unchanged.
- * - A missing path resolves to the placeholder, so an image region with no
- *   path renders the same fallback as one whose load failed instead of an
- *   empty frame.
+ * A missing path resolves to the placeholder, so an image region with no path
+ * renders the same fallback as one whose load failed instead of an empty
+ * frame.
  */
 export const resolveImageUrl = (path?: string | null): string => {
   if (!path) {
     return noCourseImg;
-  }
-
-  if (/^https?:\/\//i.test(path)) {
-    return path;
   }
 
   return `${getSiteConfig().lmsBaseUrl}${path}`;

@@ -18,13 +18,6 @@ describe('course-image', () => {
 
       expect(resolveImageUrl(imagePath)).toBe(`${getSiteConfig().lmsBaseUrl}${imagePath}`);
     });
-
-    it('leaves an already-absolute URL unchanged', () => {
-      const absoluteUrl = 'https://cdn.example.com/course.jpg';
-
-      expect(resolveImageUrl(absoluteUrl)).toBe(absoluteUrl);
-      expect(resolveImageUrl('http://cdn.example.com/course.jpg')).toBe('http://cdn.example.com/course.jpg');
-    });
   });
 
   describe('onImageLoadError', () => {
