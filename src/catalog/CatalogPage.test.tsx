@@ -559,8 +559,7 @@ describe('CatalogPage', () => {
 
     const searchField = screen.getByPlaceholderText(messages.searchPlaceholder.defaultMessage);
 
-    await userEvent.type(searchField, 'python');
-    await userEvent.keyboard('{Enter}');
+    await userEvent.type(searchField, 'python{Enter}');
 
     await waitFor(() => {
       expect(mockFetchData).toHaveBeenCalledWith(
@@ -571,8 +570,7 @@ describe('CatalogPage', () => {
     });
 
     await userEvent.clear(searchField);
-    await userEvent.type(searchField, 'javascript');
-    await userEvent.keyboard('{Enter}');
+    await userEvent.type(searchField, 'javascript{Enter}');
 
     await waitFor(() => {
       const lastCall = mockFetchData.mock.calls[mockFetchData.mock.calls.length - 1];
