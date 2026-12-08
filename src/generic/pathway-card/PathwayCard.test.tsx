@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { IntlProvider, resolveRouteByRole } from '@openedx/frontend-base';
 
+import placeholderImage from '@src/assets/images/placeholder-image.svg';
 import { DATE_FORMAT_OPTIONS } from '@src/constants';
 import { PathwayCard as ActualPathwayCard } from '.';
 
@@ -72,6 +73,12 @@ describe('PathwayCard', () => {
     render(<PathwayCard {...props} />);
 
     expect(screen.getByTestId('pathway-card').querySelector('.badge')).not.toBeInTheDocument();
+  });
+
+  it('shows the placeholder when there is no image', () => {
+    render(<PathwayCard {...props} imageUrl={undefined} />);
+
+    expect(screen.getByRole('img')).toHaveAttribute('src', placeholderImage);
   });
 
   it('uses the singular course label and links to the pathway', () => {

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getSiteConfig, IntlProvider } from '@openedx/frontend-base';
 
-import noCourseImg from '@src/assets/images/no-course-image.svg';
+import placeholderImage from '@src/assets/images/placeholder-image.svg';
 import { mockCourseAboutResponse } from '@src/__mocks__';
 import ActualCourseMedia from '../CourseMedia';
 import messages from '../messages';
@@ -72,7 +72,7 @@ describe('CourseMedia', () => {
     const image = screen.getByAltText(mockCourseData.name);
     fireEvent.error(image);
 
-    expect(image).toHaveAttribute('src', noCourseImg);
+    expect(image).toHaveAttribute('src', placeholderImage);
   });
 
   it('uses placeholder image when no image URL is provided', () => {
@@ -89,7 +89,7 @@ describe('CourseMedia', () => {
     render(<CourseMedia courseAboutData={courseDataWithoutImage} />);
 
     const image = screen.getByAltText(mockCourseData.name);
-    expect(image).toHaveAttribute('src', noCourseImg);
+    expect(image).toHaveAttribute('src', placeholderImage);
   });
 
   it('renders play icon when video is available', () => {

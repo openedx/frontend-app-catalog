@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useToggle } from '@openedx/paragon';
 import { getSiteConfig } from '@openedx/frontend-base';
 
-import noCourseImg from '@src/assets/images/no-course-image.svg';
+import placeholderImage from '@src/assets/images/placeholder-image.svg';
 
 import { CourseAboutIntroVideoModalSlot, CourseAboutIntroVideoButtonSlot } from '@src/slots/CourseAboutIntroVideoSlots';
 import CourseAboutCourseImageSlot from '@src/slots/CourseAboutCourseImageSlot';
@@ -14,7 +14,7 @@ const CourseMedia = ({ courseAboutData }: CourseMediaTypes) => {
   const { imageUrl, videoUrl } = getMediaUris(courseAboutData);
   const videoId = useMemo(() => extractYouTubeVideoId(videoUrl), [videoUrl]);
 
-  const imgSrc = imageUrl ? `${getSiteConfig().lmsBaseUrl}${imageUrl}` : noCourseImg;
+  const imgSrc = imageUrl ? `${getSiteConfig().lmsBaseUrl}${imageUrl}` : placeholderImage;
 
   return videoId ? (
     <>

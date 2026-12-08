@@ -1,7 +1,7 @@
 import { Image } from '@openedx/paragon';
 import { Slot } from '@openedx/frontend-base';
 
-import noCourseImg from '@src/assets/images/no-course-image.svg';
+import placeholderImage from '@src/assets/images/placeholder-image.svg';
 
 export interface CourseAboutCourseImageSlotProps {
   imgSrc: string;
@@ -20,7 +20,7 @@ const CourseAboutCourseImageSlot = ({ imgSrc, altText }: CourseAboutCourseImageS
       rounded
       alt={altText}
       onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
-        e.currentTarget.src = noCourseImg;
+        e.currentTarget.src = placeholderImage;
       }}
     />
   </Slot>

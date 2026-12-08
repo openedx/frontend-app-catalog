@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { getSiteConfig, IntlProvider } from '@openedx/frontend-base';
 
 import { mockCourseResponse } from '@src/__mocks__';
+import placeholderImage from '@src/assets/images/placeholder-image.svg';
 import { DATE_FORMAT_OPTIONS } from '@src/constants';
 import { CourseCard as ActualCourseCard } from '.';
 
@@ -49,6 +50,15 @@ describe('CourseCard', () => {
     expect(screen.getByText(mockCourseResponse.data.content.displayName)).toBeInTheDocument();
     expect(screen.getByText(mockCourseResponse.data.org)).toBeInTheDocument();
     expect(screen.getByText(mockCourseResponse.data.number)).toBeInTheDocument();
+  });
+
+  it('shows the placeholder when there is no image', () => {
+    renderComponent({
+      ...mockCourseResponse,
+      data: { ...mockCourseResponse.data, imageUrl: '' },
+    });
+
+    expect(screen.getByRole('img')).toHaveAttribute('src', placeholderImage);
   });
 
   it('renders the course badge', () => {

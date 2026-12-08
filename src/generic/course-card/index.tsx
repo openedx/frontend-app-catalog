@@ -4,7 +4,7 @@ import {
 } from '@openedx/paragon';
 import { resolveRouteByRole, useIntl } from '@openedx/frontend-base';
 
-import noCourseImg from '@src/assets/images/no-course-image.svg';
+import placeholderImage from '@src/assets/images/placeholder-image.svg';
 import { courseAboutRole } from '@src/constants';
 
 import CatalogCardBadge from '../catalog-card-badge';
@@ -47,8 +47,8 @@ export const CourseCard = ({
       data-testid="course-card"
     >
       <Card.ImageCap
-        src={getFullImageUrl(courseImageUrl)}
-        fallbackSrc={noCourseImg}
+        src={courseImageUrl ? getFullImageUrl(courseImageUrl) : placeholderImage}
+        fallbackSrc={placeholderImage}
         srcAlt={`${courseName} ${courseNumber}`}
         skeletonDuringImageLoad
       />

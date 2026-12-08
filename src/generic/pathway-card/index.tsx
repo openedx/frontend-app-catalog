@@ -5,7 +5,7 @@ import {
 } from '@openedx/paragon';
 import { FormatListBulleted } from '@openedx/paragon/icons';
 
-import noCourseImg from '@src/assets/images/no-course-image.svg';
+import placeholderImage from '@src/assets/images/placeholder-image.svg';
 import { pathwayDetailRole } from '@src/constants';
 
 import CatalogCardBadge from '../catalog-card-badge';
@@ -53,8 +53,8 @@ export const PathwayCard = ({
       data-testid="pathway-card"
     >
       <Card.ImageCap
-        src={getFullImageUrl(imageUrl)}
-        fallbackSrc={noCourseImg}
+        src={imageUrl ? getFullImageUrl(imageUrl) : placeholderImage}
+        fallbackSrc={placeholderImage}
         srcAlt={name}
         skeletonDuringImageLoad
       />
