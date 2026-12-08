@@ -1,10 +1,10 @@
 import { Slot } from '@openedx/frontend-base';
 
-import CoursesList from '@src/home/components/courses-list/CoursesList';
+import CatalogList from '@src/home/components/catalog-list/CatalogList';
 
 const HomeCoursesListSlot = () => (
   <Slot id="org.openedx.frontend.slot.catalog.homeCoursesList.v1">
-    <CoursesList />
+    <CatalogList />
   </Slot>
 );
 

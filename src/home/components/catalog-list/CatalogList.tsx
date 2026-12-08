@@ -22,7 +22,7 @@ const CARD_GRID_LAYOUT = {
   xs: 12, md: 6, lg: 4, xl: 3,
 };
 
-const CoursesList = () => {
+const CatalogList = () => {
   const intl = useIntl();
   const navigate = useNavigate();
 
@@ -47,11 +47,11 @@ const CoursesList = () => {
 
   if (isCoursesLoading) {
     return (
-      <Container className="py-6" size="xl" data-testid="courses-list-loading">
+      <Container className="py-6" size="xl" data-testid="catalog-list-loading">
         <LoaderSlot>
           <CardGrid columnSizes={CARD_GRID_LAYOUT}>
             {Array.from({ length: maxCourses }, (_, index) => (
-              <HomeCourseCardSlot key={`courses-list-loading-skeleton-card-${index}`} isLoading />
+              <HomeCourseCardSlot key={`catalog-list-loading-skeleton-card-${index}`} isLoading />
             ))}
           </CardGrid>
         </LoaderSlot>
@@ -82,7 +82,7 @@ const CoursesList = () => {
     <Container
       className="py-6"
       size="xl"
-      data-testid="courses-list"
+      data-testid="catalog-list"
     >
       {!catalogData?.results?.length ? (
         <AlertNotification
@@ -119,4 +119,4 @@ const CoursesList = () => {
   );
 };
 
-export default CoursesList;
+export default CatalogList;

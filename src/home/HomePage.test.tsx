@@ -128,7 +128,7 @@ describe('HomePage', () => {
     expect(screen.queryByPlaceholderText(messages.searchPlaceholder.defaultMessage)).not.toBeInTheDocument();
   });
 
-  describe('CoursesList', () => {
+  describe('CatalogList', () => {
     it('renders cards with correct count', async () => {
       render(<HomePage />);
 

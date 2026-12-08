@@ -11,7 +11,7 @@ import { mockCatalogSearchResponse, mockCourseResults, mockPathwayResults } from
 import { useCatalogSearch } from '@src/data/catalog-search/hooks';
 import type { Course } from '@src/generic/course-card/types';
 import { DEFAULT_COURSES_COUNT } from '@src/home/constants';
-import ActualCoursesList from './CoursesList';
+import ActualCatalogList from './CatalogList';
 
 import messages from './messages';
 
@@ -40,8 +40,8 @@ const mockedGetAppConfig = getAppConfig as jest.Mock;
 const mockedUseNavigate = useNavigate as jest.Mock;
 const mockUseCatalogSearch = useCatalogSearch as jest.Mock;
 
-const CoursesList = () => (
-  <IntlProvider locale="en"><MemoryRouter><ActualCoursesList /></MemoryRouter></IntlProvider>
+const CatalogList = () => (
+  <IntlProvider locale="en"><MemoryRouter><ActualCatalogList /></MemoryRouter></IntlProvider>
 );
 
 beforeEach(() => {
@@ -54,7 +54,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe('<CoursesList />', () => {
+describe('<CatalogList />', () => {
   it('shows loading state', () => {
     mockUseCatalogSearch.mockReturnValue({
       isLoading: true,
@@ -62,9 +62,9 @@ describe('<CoursesList />', () => {
       data: null,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
-    expect(screen.getByTestId('courses-list-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-list-loading')).toBeInTheDocument();
   });
 
   it('shows correct number of skeleton cards based on max courses config', () => {
@@ -79,7 +79,7 @@ describe('<CoursesList />', () => {
       HOMEPAGE_COURSE_MAX: 2,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
     expect(screen.getAllByTestId('course-card')).toHaveLength(2);
     // Each CourseCard creates 4 skeleton elements (image, header, section, footer)
@@ -96,9 +96,9 @@ describe('<CoursesList />', () => {
 
     mockedGetAppConfig.mockReturnValue(catalogApp.defaultConfig);
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
-    expect(screen.getByTestId('courses-list-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-list-loading')).toBeInTheDocument();
 
     expect(screen.getAllByTestId('course-card')).toHaveLength(9);
     // Each CourseCard creates 4 skeleton elements (image, header, section, footer)
@@ -118,7 +118,7 @@ describe('<CoursesList />', () => {
       HOMEPAGE_COURSE_MAX: null,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
     expect(mockUseCatalogSearch).toHaveBeenCalledWith(
       expect.objectContaining({ pageSize: DEFAULT_COURSES_COUNT }),
@@ -136,7 +136,7 @@ describe('<CoursesList />', () => {
       },
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
     const infoAlert = screen.getByRole('alert');
     expect(within(infoAlert).getByText(messages.noItemsAvailable.defaultMessage)).toBeInTheDocument();
     expect(within(infoAlert).getByText(messages.noItemsAvailableMessage.defaultMessage)).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('<CoursesList />', () => {
       data: mockCatalogSearchResponse,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
     mockCatalogSearchResponse.results.forEach(item => {
       expect(screen.getByText(item.data.content.displayName)).toBeInTheDocument();
     });
@@ -183,7 +183,7 @@ describe('<CoursesList />', () => {
       },
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
     expect(screen.getAllByTestId('course-card')).toHaveLength(mockCourseResults.length + 1);
     expect(screen.getAllByTestId('pathway-card')).toHaveLength(mockPathwayResults.length);
@@ -208,7 +208,7 @@ describe('<CoursesList />', () => {
       HOMEPAGE_COURSE_MAX: 1,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
     const button = screen.getByText(messages.viewAllCoursesButton.defaultMessage);
 
     expect(button).toBeInTheDocument();
@@ -228,7 +228,7 @@ describe('<CoursesList />', () => {
       HOMEPAGE_COURSE_MAX: mockCatalogSearchResponse.total,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
     expect(screen.queryByText(messages.viewAllCoursesButton.defaultMessage)).not.toBeInTheDocument();
   });
 
@@ -239,7 +239,7 @@ describe('<CoursesList />', () => {
       data: null,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
     const alert = screen.getByRole('alert');
     expect(alert).toHaveClass('alert-danger');
@@ -262,7 +262,7 @@ describe('<CoursesList />', () => {
       NON_BROWSABLE_COURSES: true,
     });
 
-    const { container } = render(<CoursesList />);
+    const { container } = render(<CatalogList />);
     expect(container.firstChild).toBeNull();
   });
 });
