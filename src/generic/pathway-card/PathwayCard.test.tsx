@@ -71,7 +71,7 @@ describe('PathwayCard', () => {
   it('does not render a badge when no category label is provided', () => {
     render(<PathwayCard {...props} />);
 
-    expect(screen.queryByText('Bootcamp')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pathway-card').querySelector('.badge')).not.toBeInTheDocument();
   });
 
   it('uses the singular course label and links to the pathway', () => {
@@ -94,6 +94,6 @@ describe('PathwayCard', () => {
     expect(document.querySelectorAll('.react-loading-skeleton')).toHaveLength(4);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByTestId('pathway-card')).toBeInTheDocument();
-    expect(screen.queryByText('Bootcamp')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pathway-card').querySelector('.badge')).not.toBeInTheDocument();
   });
 });
