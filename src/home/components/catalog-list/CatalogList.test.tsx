@@ -7,12 +7,11 @@ import { getAppConfig, IntlProvider } from '@openedx/frontend-base';
 
 import catalogApp from '@src/app';
 import { appId } from '@src/constants';
-import { mockCatalogSearchResponse } from '@src/__mocks__';
+import { mockCatalogSearchResponse, mockCourseResults, mockPathwayResults } from '@src/__mocks__';
 import { useCatalogSearch } from '@src/data/catalog-search/hooks';
 import type { Course } from '@src/generic/course-card/types';
-import type { Pathway } from '@src/generic/pathway-card/types';
 import { DEFAULT_COURSES_COUNT } from '@src/home/constants';
-import ActualCoursesList from './CoursesList';
+import ActualCatalogList from './CatalogList';
 
 import messages from './messages';
 
@@ -41,8 +40,8 @@ const mockedGetAppConfig = getAppConfig as jest.Mock;
 const mockedUseNavigate = useNavigate as jest.Mock;
 const mockUseCatalogSearch = useCatalogSearch as jest.Mock;
 
-const CoursesList = () => (
-  <IntlProvider locale="en"><MemoryRouter><ActualCoursesList /></MemoryRouter></IntlProvider>
+const CatalogList = () => (
+  <IntlProvider locale="en"><MemoryRouter><ActualCatalogList /></MemoryRouter></IntlProvider>
 );
 
 beforeEach(() => {
@@ -55,7 +54,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe('<CoursesList />', () => {
+describe('<CatalogList />', () => {
   it('shows loading state', () => {
     mockUseCatalogSearch.mockReturnValue({
       isLoading: true,
@@ -63,9 +62,9 @@ describe('<CoursesList />', () => {
       data: null,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
-    expect(screen.getByTestId('courses-list-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-list-loading')).toBeInTheDocument();
   });
 
   it('shows correct number of skeleton cards based on max courses config', () => {
@@ -80,7 +79,7 @@ describe('<CoursesList />', () => {
       HOMEPAGE_COURSE_MAX: 2,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
     expect(screen.getAllByTestId('course-card')).toHaveLength(2);
     // Each CourseCard creates 4 skeleton elements (image, header, section, footer)
@@ -97,9 +96,9 @@ describe('<CoursesList />', () => {
 
     mockedGetAppConfig.mockReturnValue(catalogApp.defaultConfig);
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
-    expect(screen.getByTestId('courses-list-loading')).toBeInTheDocument();
+    expect(screen.getByTestId('catalog-list-loading')).toBeInTheDocument();
 
     expect(screen.getAllByTestId('course-card')).toHaveLength(9);
     // Each CourseCard creates 4 skeleton elements (image, header, section, footer)
@@ -119,7 +118,7 @@ describe('<CoursesList />', () => {
       HOMEPAGE_COURSE_MAX: null,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
     expect(mockUseCatalogSearch).toHaveBeenCalledWith(
       expect.objectContaining({ pageSize: DEFAULT_COURSES_COUNT }),
@@ -137,10 +136,10 @@ describe('<CoursesList />', () => {
       },
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
     const infoAlert = screen.getByRole('alert');
-    expect(within(infoAlert).getByText(messages.noCoursesAvailable.defaultMessage)).toBeInTheDocument();
-    expect(within(infoAlert).getByText(messages.noCoursesAvailableMessage.defaultMessage)).toBeInTheDocument();
+    expect(within(infoAlert).getByText(messages.noItemsAvailable.defaultMessage)).toBeInTheDocument();
+    expect(within(infoAlert).getByText(messages.noItemsAvailableMessage.defaultMessage)).toBeInTheDocument();
   });
 
   it('displays courses when data is available', () => {
@@ -150,13 +149,13 @@ describe('<CoursesList />', () => {
       data: mockCatalogSearchResponse,
     });
 
-    render(<CoursesList />);
-    mockCatalogSearchResponse.results.forEach(course => {
-      expect(screen.getByText(course.data.content.displayName)).toBeInTheDocument();
+    render(<CatalogList />);
+    mockCatalogSearchResponse.results.forEach(item => {
+      expect(screen.getByText(item.data.content.displayName)).toBeInTheDocument();
     });
   });
 
-  it('skips pathway results until the pathway card lands', () => {
+  it('renders pathway results with the pathway card', () => {
     const genericCourse: Course = {
       id: 'course-v1:dev+999+2025',
       type: 'course',
@@ -173,37 +172,25 @@ describe('<CoursesList />', () => {
         catalogVisibility: 'both',
       },
     };
-    const pathway: Pathway = {
-      id: 'pathway-1',
-      type: 'pathway',
-      data: {
-        content: { displayName: 'Web Development' },
-        org: 'dev',
-        itemCount: 2,
-        category: 'bootcamp',
-        categoryLabel: 'Bootcamp',
-        categoryBackgroundColor: '#000cb0',
-        categoryTextColor: '#ffffff',
-      },
-    };
 
     mockUseCatalogSearch.mockReturnValue({
       isLoading: false,
       isError: false,
       data: {
         ...mockCatalogSearchResponse,
-        results: [...mockCatalogSearchResponse.results, genericCourse, pathway],
-        total: mockCatalogSearchResponse.total + 2,
+        results: [...mockCatalogSearchResponse.results, genericCourse],
+        total: mockCatalogSearchResponse.total + 1,
       },
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
-    mockCatalogSearchResponse.results.forEach(course => {
-      expect(screen.getByText(course.data.content.displayName)).toBeInTheDocument();
+    expect(screen.getAllByTestId('course-card')).toHaveLength(mockCourseResults.length + 1);
+    expect(screen.getAllByTestId('pathway-card')).toHaveLength(mockPathwayResults.length);
+    mockCatalogSearchResponse.results.forEach(result => {
+      expect(screen.getByText(result.data.content.displayName)).toBeInTheDocument();
     });
     expect(screen.getByText(genericCourse.data.content.displayName)).toBeInTheDocument();
-    expect(screen.queryByText(pathway.data.content.displayName)).not.toBeInTheDocument();
   });
 
   it('shows "View All Courses" button when more courses are available than max', async () => {
@@ -221,7 +208,7 @@ describe('<CoursesList />', () => {
       HOMEPAGE_COURSE_MAX: 1,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
     const button = screen.getByText(messages.viewAllCoursesButton.defaultMessage);
 
     expect(button).toBeInTheDocument();
@@ -238,10 +225,10 @@ describe('<CoursesList />', () => {
 
     mockedGetAppConfig.mockReturnValue({
       ...actualGetAppConfig(appId),
-      HOMEPAGE_COURSE_MAX: 3,
+      HOMEPAGE_COURSE_MAX: mockCatalogSearchResponse.total,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
     expect(screen.queryByText(messages.viewAllCoursesButton.defaultMessage)).not.toBeInTheDocument();
   });
 
@@ -252,7 +239,7 @@ describe('<CoursesList />', () => {
       data: null,
     });
 
-    render(<CoursesList />);
+    render(<CatalogList />);
 
     const alert = screen.getByRole('alert');
     expect(alert).toHaveClass('alert-danger');
@@ -275,7 +262,7 @@ describe('<CoursesList />', () => {
       NON_BROWSABLE_COURSES: true,
     });
 
-    const { container } = render(<CoursesList />);
+    const { container } = render(<CatalogList />);
     expect(container.firstChild).toBeNull();
   });
 });

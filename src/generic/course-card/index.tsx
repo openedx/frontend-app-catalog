@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
 import {
-  Card, useMediaQuery, breakpoints, Badge,
+  Card, useMediaQuery, breakpoints,
 } from '@openedx/paragon';
 import { resolveRouteByRole, useIntl } from '@openedx/frontend-base';
 
-import noCourseImg from '@src/assets/images/no-course-image.svg';
+import placeholderImage from '@src/assets/images/placeholder-image.svg';
 import { courseAboutRole } from '@src/constants';
 
+import CatalogCardBadge from '../catalog-card-badge';
+import CatalogCardTitle from '../catalog-card-title';
 import type { CourseCardProps } from './types';
 import messages from './messages';
 import { getFullImageUrl, getStartDateDisplay } from './utils';
@@ -39,25 +41,30 @@ export const CourseCard = ({
       to={courseAboutUrl}
       // TODO: Temporary use of `d-flex` to fix alignment. Remove once the related Paragon issue
       // (https://github.com/openedx/paragon/issues/3792) is resolved.
-      className={`course-card d-flex ${isExtraSmall ? 'w-100' : 'course-card-desktop'}`}
+      className={`d-flex ${isExtraSmall ? 'w-100' : ''}`}
       isClickable={!isLoading}
       isLoading={isLoading}
       data-testid="course-card"
     >
       <Card.ImageCap
-        src={getFullImageUrl(courseImageUrl)}
-        fallbackSrc={noCourseImg}
+        src={courseImageUrl ? getFullImageUrl(courseImageUrl) : placeholderImage}
+        fallbackSrc={placeholderImage}
         srcAlt={`${courseName} ${courseNumber}`}
         skeletonDuringImageLoad
       />
+      {!isLoading && (
+        <CatalogCardBadge
+          className="bg-light-500 text-dark-900"
+          label={intl.formatMessage(messages.course)}
+        />
+      )}
       <Card.Header
-        title={courseName}
-        subtitle={(
-          <>
-            <div>{courseNumber}</div>
-            <Badge variant="light">{courseOrg}</Badge>
-          </>
+        title={(
+          <CatalogCardTitle org={courseOrg}>
+            {courseName}
+          </CatalogCardTitle>
         )}
+        subtitle={courseNumber}
         size="sm"
       />
       <Card.Section />
