@@ -631,7 +631,7 @@ describe('CatalogPage', () => {
       const courseCard = courseCards[index];
 
       expect(within(courseCard).getByText(course.data.content.displayName)).toBeInTheDocument();
-      expect(within(courseCard).getByText(course.data.content.number ?? '')).toBeInTheDocument();
+      expect(within(courseCard).getByText(course.data.number)).toBeInTheDocument();
       expect(within(courseCard).getByText(course.data.org)).toBeInTheDocument();
       expect(courseCard).toHaveAttribute('href', `/courses/${course.data.course}/about`);
     });
@@ -657,9 +657,7 @@ describe('CatalogPage', () => {
 
       expect(within(pathwayCard).getByText(pathway.data.content.displayName)).toBeInTheDocument();
       expect(within(pathwayCard).getByText(pathway.data.org)).toBeInTheDocument();
-      if (pathway.data.categoryLabel) {
-        expect(within(pathwayCard).getByText(pathway.data.categoryLabel)).toBeInTheDocument();
-      }
+      expect(within(pathwayCard).getByText(pathway.data.categoryLabel)).toBeInTheDocument();
     });
   });
 
@@ -1041,7 +1039,7 @@ describe('CatalogPage', () => {
     });
   });
 
-  it('should calculate pageCount based on courseData.total when available', () => {
+  it('should calculate pageCount based on catalogData.total when available', () => {
     const mockFetchData = jest.fn();
     const responseWithTotal = {
       ...mockCatalogSearchResponse,
@@ -1063,7 +1061,7 @@ describe('CatalogPage', () => {
     const paginationButton = screen.getByRole('button', { name: /1 of 2/i });
     expect(paginationButton).toBeInTheDocument();
 
-    // itemCount is passed to DataTable as courseData.total (25)
+    // itemCount is passed to DataTable as catalogData.total (25)
     const rowStatus = screen.getAllByTestId('row-status')[0];
     expect(rowStatus).toHaveTextContent('Showing 1 - 5 of 25.');
   });
@@ -1102,7 +1100,7 @@ describe('CatalogPage', () => {
     );
   });
 
-  it('should use results length as fallback when courseData.total is undefined', () => {
+  it('should use results length as fallback when catalogData.total is undefined', () => {
     const mockFetchData = jest.fn();
     const responseWithoutTotalField = {
       ...mockCatalogSearchResponse,
@@ -1191,7 +1189,7 @@ describe('CatalogPage', () => {
     expect(paginationNav).toBeInTheDocument();
   });
 
-  it('should prioritize courseData.total over results.length for itemCount', () => {
+  it('should prioritize catalogData.total over results.length for itemCount', () => {
     const mockFetchData = jest.fn();
     const responseWithDifferentValues = {
       ...mockCatalogSearchResponse,
