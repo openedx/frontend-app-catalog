@@ -3,12 +3,12 @@ import { LinkMenuItem, useIntl } from '@openedx/frontend-base';
 import { coursesRole } from '../../constants';
 import messages from './messages';
 
-export default function ExploreCoursesLinkMenuItem({ variant = 'hyperlink' }) {
+export default function ExploreLinkMenuItem({ variant = 'hyperlink' }) {
   const { formatMessage } = useIntl();
 
   return (
     <LinkMenuItem
-      label={formatMessage(messages.exploreCourses)}
+      label={formatMessage(messages.explore)}
       role={coursesRole}
       variant={variant}
     />

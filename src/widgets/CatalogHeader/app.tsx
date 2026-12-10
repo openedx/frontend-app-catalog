@@ -11,7 +11,7 @@ import { appId, catalogRole } from '../../constants';
 import CoursesLinkMenuItem from './CoursesLinkMenuItem';
 import ProgramsLinkMenuItem from './ProgramsLinkMenuItem';
 import DiscoverLinkMenuItem from './DiscoverLinkMenuItem';
-import ExploreCoursesLinkMenuItem from './ExploreCoursesLinkMenuItem';
+import ExploreLinkMenuItem from './ExploreLinkMenuItem';
 
 const app: App = {
   appId: 'org.openedx.frontend.app.catalog.header',
@@ -50,7 +50,7 @@ const app: App = {
       slotId: 'org.openedx.frontend.slot.header.primaryLinks.v1',
       id: 'org.openedx.frontend.widget.catalog.headerLinkExploreCourses.v1',
       op: WidgetOperationTypes.APPEND,
-      element: <ExploreCoursesLinkMenuItem variant="navLink" />,
+      element: <ExploreLinkMenuItem variant="navLink" />,
       condition: {
         active: [catalogRole],
         callback: () => !getAuthenticatedUser() && getAppConfig(appId).ENABLE_COURSE_DISCOVERY === true,
