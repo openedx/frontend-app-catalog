@@ -34,26 +34,24 @@ export const transformAggregationsToFilterChoices = (aggregations: Aggregations 
   };
 
   return Object.entries(aggregations).map(([key, aggValue]) => {
-    const terms = aggValue.terms || {};
-    const filterChoices = Object.entries(terms).map(([termKey, count]) => {
+    const getTermName = (termKey: string) => {
       if (key === 'category' && aggValue.labels?.[termKey]) {
-        return {
-          name: aggValue.labels[termKey],
-          number: count,
-          value: termKey,
-        };
+        return aggValue.labels[termKey];
       }
 
-      const displayName = key === 'language'
-        ? getLanguageName(termKey, intl.locale)
-        : capitalize(termKey);
+      if (key === 'language') {
+        return getLanguageName(termKey, intl.locale);
+      }
 
-      return {
-        name: displayName,
-        number: count,
-        value: termKey,
-      };
-    });
+      return capitalize(termKey);
+    };
+
+    const terms = aggValue.terms || {};
+    const filterChoices = Object.entries(terms).map(([termKey, count]) => ({
+      name: getTermName(termKey),
+      number: count,
+      value: termKey,
+    }));
 
     return {
       Header: headerMap[key] || capitalize(key),

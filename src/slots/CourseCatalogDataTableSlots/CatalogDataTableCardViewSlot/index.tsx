@@ -35,6 +35,7 @@ const CatalogDataTableResultCard = ({
   switch (original?.type) {
     case 'pathway':
       return <CatalogDataTablePathwayCardSlot original={original} isLoading={isLoading} />;
+    case 'course':
     default:
       return <CatalogDataTableCourseCardSlot original={original} isLoading={isLoading} />;
   }
