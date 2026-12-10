@@ -8,7 +8,7 @@ import { appId, catalogRole, coursesRole } from '../../constants';
 import catalogHeaderApp from './app';
 import CoursesLinkMenuItem from './CoursesLinkMenuItem';
 import DiscoverLinkMenuItem from './DiscoverLinkMenuItem';
-import ExploreCoursesLinkMenuItem from './ExploreCoursesLinkMenuItem';
+import ExploreLinkMenuItem from './ExploreLinkMenuItem';
 import ProgramsLinkMenuItem from './ProgramsLinkMenuItem';
 import messages from './messages';
 
@@ -178,9 +178,9 @@ describe('CatalogHeader menu item widgets', () => {
     expect(link).toHaveAttribute('data-variant', 'navLink');
   });
 
-  it('ExploreCoursesLinkMenuItem renders the exploreCourses label with the courses role', () => {
-    renderMenuItem(<ExploreCoursesLinkMenuItem variant="navLink" />);
-    const link = screen.getByRole('link', { name: messages.exploreCourses.defaultMessage });
+  it('ExploreLinkMenuItem renders the explore label with the courses role', () => {
+    renderMenuItem(<ExploreLinkMenuItem variant="navLink" />);
+    const link = screen.getByRole('link', { name: messages.explore.defaultMessage });
     expect(link).toHaveAttribute('data-role', coursesRole);
     expect(link).toHaveAttribute('data-variant', 'navLink');
   });

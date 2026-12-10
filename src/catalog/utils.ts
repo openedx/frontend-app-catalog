@@ -30,21 +30,28 @@ export const transformAggregationsToFilterChoices = (aggregations: Aggregations 
     org: intl.formatMessage(messages.organizations),
     language: intl.formatMessage(messages.languages),
     modes: intl.formatMessage(messages.courseTypes),
+    category: intl.formatMessage(messages.categories),
   };
 
   return Object.entries(aggregations).map(([key, aggValue]) => {
-    const terms = aggValue.terms || {};
-    const filterChoices = Object.entries(terms).map(([termKey, count]) => {
-      const displayName = key === 'language'
-        ? getLanguageName(termKey, intl.locale)
-        : capitalize(termKey);
+    const getTermName = (termKey: string) => {
+      if (key === 'category' && aggValue.labels?.[termKey]) {
+        return aggValue.labels[termKey];
+      }
 
-      return {
-        name: displayName,
-        number: count,
-        value: termKey,
-      };
-    });
+      if (key === 'language') {
+        return getLanguageName(termKey, intl.locale);
+      }
+
+      return capitalize(termKey);
+    };
+
+    const terms = aggValue.terms || {};
+    const filterChoices = Object.entries(terms).map(([termKey, count]) => ({
+      name: getTermName(termKey),
+      number: count,
+      value: termKey,
+    }));
 
     return {
       Header: headerMap[key] || capitalize(key),
@@ -95,7 +102,7 @@ export const getPageTitle = ({
   resultsCount,
 }: GetPageTitleProps) => {
   if (!searchString) {
-    return intl.formatMessage(messages.exploreCourses);
+    return intl.formatMessage(messages.explore);
   }
 
   if ((resultsCount ?? 0) === 0) {
