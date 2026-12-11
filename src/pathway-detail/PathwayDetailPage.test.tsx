@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactElement, useState } from 'react';
+import { type ComponentType, useState } from 'react';
 import {
   MemoryRouter, Route, Routes, useNavigate,
 } from 'react-router-dom';
@@ -13,6 +13,8 @@ import {
 import { Icon } from '@openedx/paragon';
 import {
   AccessTimeFilled as AccessTimeFilledIcon,
+  Article,
+  CardMembership,
   Event as EventIcon,
   ExpandLess,
   ExpandMore,
@@ -36,7 +38,6 @@ import { PathwayNavigation } from './PathwayNavigation';
 import { usePathwayNavigation } from './hooks/usePathwayNavigation';
 import { INITIAL_VISIBLE_COUNT } from './sections';
 import { fetchPathwayDetail } from './data/api';
-import { CertificateIcon, CourseContentIcon } from './icons';
 import messages from './messages';
 import type { PathwayCourse, PathwayFact } from './types';
 
@@ -136,17 +137,6 @@ const iconPath = (container: Element) => container.querySelector('.pgn__icon svg
 const iconPathOf = (icon: ComponentType) => {
   const { container, unmount } = rtlRender(<Icon src={icon} size="lg" />);
   const path = iconPath(container);
-  unmount();
-  return path;
-};
-
-/** Path data of the first path in an SVG, whether Paragon's Icon wraps it or not. */
-const svgPath = (container: Element) => container.querySelector('svg path')?.getAttribute('d');
-
-/** The same path data for a custom icon component rendered alone. */
-const svgPathOf = (element: ReactElement) => {
-  const { container, unmount } = rtlRender(element);
-  const path = svgPath(container);
   unmount();
   return path;
 };
@@ -360,11 +350,9 @@ describe('PathwayDetailPage', () => {
     expect(mainColumn).toHaveClass('col-12', 'col-lg-8');
     expect(mainColumn).not.toHaveClass('offset-lg-1');
     expect(sidebarColumn).toHaveClass('col-12', 'col-lg-3', 'offset-lg-1');
-    // Only badges use a Paragon icon; certificate cards carry the custom image.
+    // Every credential card carries a Paragon icon: one per visible credential.
     expect(document.querySelectorAll('.pathway-detail-credential-card .pgn__icon')).toHaveLength(
-      mockPathwayDetailData.credentials
-        .slice(0, INITIAL_VISIBLE_COUNT)
-        .filter((credential) => credential.kind === 'badge').length,
+      mockPathwayDetailData.credentials.slice(0, INITIAL_VISIBLE_COUNT).length,
     );
 
     const sectionNav = screen.getByRole('navigation', { name: messages.sectionsNavLabel.defaultMessage });
@@ -416,15 +404,14 @@ describe('PathwayDetailPage', () => {
 
     const factsAside = screen.getByRole('complementary', { name: messages.factsAriaLabel.defaultMessage });
     // Keyed by fact kind, never by the learner-visible label, so copy edits and
-    // translations cannot move an icon. Every fact goes through Paragon's Icon,
-    // including the custom certificate graphic.
+    // translations cannot move an icon. Every fact goes through Paragon's Icon.
     const expectedPaths: Record<PathwayFact['kind'], ReturnType<typeof iconPath>> = {
       start: iconPathOf(EventIcon),
       courses: iconPathOf(FormatListBulletedIcon),
       price: iconPathOf(MonetizationOnIcon),
       duration: iconPathOf(AccessTimeFilledIcon),
       pace: iconPathOf(MenuBookIcon),
-      certificates: iconPathOf(CourseContentIcon),
+      certificates: iconPathOf(Article),
       badges: iconPathOf(WorkspacePremium),
     };
 
@@ -705,11 +692,11 @@ describe('PathwayDetailPage', () => {
     expect(metadataIcons.length).toBeGreaterThan(0);
     metadataIcons.forEach((icon) => expect(icon).toHaveClass('text-info-800'));
 
-    // The credential icon follows the kind: the custom course content icon for a
-    // certificate, WorkspacePremium for a badge.
+    // The credential icon follows the kind: Article for a certificate,
+    // WorkspacePremium for a badge.
     const credentialMeta = (row: HTMLElement) => row.querySelectorAll('.pathway-detail-course-meta > span')[2];
-    expect(iconPath(credentialMeta(rowFor(certificateCourse.title)))).toBe(iconPathOf(CourseContentIcon));
-    // The custom icon inherits the shared info tint rather than carrying its own fill.
+    expect(iconPath(credentialMeta(rowFor(certificateCourse.title)))).toBe(iconPathOf(Article));
+    // The icon inherits the shared info tint rather than carrying its own fill.
     expect(credentialMeta(rowFor(certificateCourse.title)).querySelector('svg path')).toHaveAttribute(
       'fill',
       'currentColor',
@@ -743,8 +730,7 @@ describe('PathwayDetailPage', () => {
       } else {
         expect(card).toHaveClass('bg-light-100');
         expect(card).not.toHaveClass('bg-primary-100');
-        expect(card.querySelector('.pgn__icon')).not.toBeInTheDocument();
-        expect(svgPath(card)).toBe(svgPathOf(<CertificateIcon />));
+        expect(iconPath(card)).toBe(iconPathOf(CardMembership));
       }
       expect(within(card).getByText(expectedTitle)).toBeInTheDocument();
       expect(within(card).getByText(credentialCourseTitle(credential.courseTitle))).toBeInTheDocument();
@@ -767,12 +753,9 @@ describe('PathwayDetailPage', () => {
     expect(credentialsSection.querySelectorAll('.pathway-detail-featured-credential')).toHaveLength(1);
     expect(within(featured).getByText(name)).toBeInTheDocument();
     expect(within(featured).getByText(featuredCertificateLabel)).toBeInTheDocument();
-    // The section's certificate graphic is the custom component at its design
-    // size, not a Paragon icon box.
-    expect(featured.querySelector('.pgn__icon')).not.toBeInTheDocument();
-    expect(svgPath(featured)).toBe(svgPathOf(<CertificateIcon />));
-    expect(featured.querySelector('svg')).toHaveAttribute('width', '58');
-    expect(featured.querySelector('svg')).toHaveAttribute('height', '54');
+    // The section's certificate graphic is the same Paragon certificate icon
+    // the ordinary credential cards use.
+    expect(iconPath(featured)).toBe(iconPathOf(CardMembership));
     // Ordinary credential counts and See more ignore the featured card.
     expect(featured).not.toHaveClass('pathway-detail-credential-card');
   });

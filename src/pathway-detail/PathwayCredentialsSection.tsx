@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Button, Card, Icon } from '@openedx/paragon';
 import {
+  CardMembership,
   ExpandLess,
   ExpandMore,
   WorkspacePremium,
 } from '@openedx/paragon/icons';
 import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
-import { CertificateIcon } from './icons';
 import { INITIAL_VISIBLE_COUNT } from './sections';
 import messages from './messages';
 import type { PathwayCredential, PathwayDetailData } from './types';
@@ -29,7 +29,7 @@ const PathwayCredentialCard = ({ credential }: PathwayCredentialCardProps) => {
       <Card.Body className="d-flex flex-column align-items-center text-center p-4">
         {isBadge
           ? <Icon src={WorkspacePremium} size="lg" className="text-info-800 mb-3" />
-          : <CertificateIcon aria-hidden className="mb-3" />}
+          : <Icon src={CardMembership} size="lg" className="text-info-800 mb-3" />}
         <strong>
           <FormattedMessage
             {...(isBadge ? messages.earnBadgeTitle : messages.earnCertificateTitle)}
@@ -60,7 +60,7 @@ export const PathwayCredentialsSection = ({ pathway }: PathwayCredentialsSection
         {pathway.certificateLabel && (
           <Card className="pathway-detail-featured-credential d-flex rounded bg-primary-100">
             <Card.Body className="d-flex flex-column align-items-center justify-content-center text-center p-4">
-              <CertificateIcon aria-hidden className="mb-3 mt-2" />
+              <Icon src={CardMembership} size="lg" className="text-info-800 mb-3 mt-2" />
               <strong className="mb-1">{pathway.name}</strong>
               <span className="small">{pathway.certificateLabel}</span>
             </Card.Body>

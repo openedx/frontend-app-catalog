@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { Card, Icon, Stack } from '@openedx/paragon';
 import {
   AccessTimeFilled as AccessTimeFilledIcon,
+  Article,
   Event as EventIcon,
   FormatListBulleted as FormatListBulletedIcon,
   MenuBook as MenuBookIcon,
@@ -14,7 +15,6 @@ import {
   CURRENT_PAGE_SHARE_TARGET, getShareLinks, ShareLinks, type ShareCopy,
 } from '@src/generic/share-links';
 
-import { CourseContentIcon } from './icons';
 import messages from './messages';
 import type { PathwayDetailData, PathwayFact } from './types';
 
@@ -25,7 +25,7 @@ const FACT_ICONS: Record<PathwayFact['kind'], ComponentType> = {
   price: MonetizationOnIcon,
   duration: AccessTimeFilledIcon,
   pace: MenuBookIcon,
-  certificates: CourseContentIcon,
+  certificates: Article,
   badges: WorkspacePremiumIcon,
 };
 

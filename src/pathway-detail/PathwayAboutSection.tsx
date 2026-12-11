@@ -5,6 +5,7 @@ import {
 import {
   AccessTimeFilled as AccessTimeFilledIcon,
   Add as AddIcon,
+  Article,
   ExpandLess,
   ExpandMore,
   Remove as RemoveIcon,
@@ -13,7 +14,6 @@ import {
 } from '@openedx/paragon/icons';
 import { FormattedMessage, useIntl } from '@openedx/frontend-base';
 
-import { CourseContentIcon } from './icons';
 import { PathwayCourseModal } from './PathwayCourseModal';
 import { INITIAL_VISIBLE_COUNT } from './sections';
 import messages from './messages';
@@ -33,7 +33,7 @@ const renderCourseTitle = (course: PathwayCourse) => {
         </span>
         <span className="d-inline-flex align-items-center">{course.pace}</span>
         <span className="d-inline-flex align-items-center">
-          <Icon src={isBadge ? WorkspacePremium : CourseContentIcon} size="sm" className="text-info-800" />
+          <Icon src={isBadge ? WorkspacePremium : Article} size="sm" className="text-info-800" />
           <FormattedMessage {...(isBadge ? messages.badgeCount : messages.certificateCount)} values={{ count }} />
         </span>
       </span>
