@@ -4,7 +4,6 @@ import { CourseCard } from '@src/generic';
 import type { Course } from '@src/generic/course-card/types';
 
 export interface CatalogDataTableCourseCardSlotProps {
-  isLoading?: boolean;
   courseId?: string;
   courseOrg?: string;
   courseName?: string;
@@ -19,13 +18,10 @@ export type CourseCatalogDataTableCourseCardSlotProps = CatalogDataTableCourseCa
 
 const CatalogDataTableCourseCardSlot = ({
   original: courseData,
-  isLoading,
 }: {
   original?: Course;
-  isLoading?: boolean;
 }) => {
   const slotProps: CatalogDataTableCourseCardSlotProps = {
-    isLoading,
     courseId: courseData?.id,
     courseOrg: courseData?.data.org,
     courseName: courseData?.data.content.displayName,

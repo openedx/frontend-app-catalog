@@ -32,6 +32,10 @@ const props = {
   itemCount: 2,
   imageUrl: '/pathway.jpg',
   startDate: '2024-04-01T00:00:00Z',
+  category: 'bootcamp',
+  categoryLabel: 'Bootcamp',
+  categoryBackgroundColor: '#000cb0',
+  categoryTextColor: '#ffffff',
 };
 
 describe('PathwayCard', () => {
@@ -69,8 +73,8 @@ describe('PathwayCard', () => {
     });
   });
 
-  it('does not render a badge when no category label is provided', () => {
-    render(<PathwayCard {...props} />);
+  it('does not render a badge when the category label is empty', () => {
+    render(<PathwayCard {...props} categoryLabel="" />);
 
     expect(screen.getByTestId('pathway-card').querySelector('.badge')).not.toBeInTheDocument();
   });
@@ -86,21 +90,5 @@ describe('PathwayCard', () => {
 
     expect(screen.getByText('1 Course')).toBeInTheDocument();
     expect(screen.getByRole('link')).toHaveAttribute('href', '/catalog/pathways/pathway-1');
-  });
-
-  it('renders as a div without a pathway id', () => {
-    render(<PathwayCard {...props} pathwayId={undefined} />);
-
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.getByTestId('pathway-card').tagName).toBe('DIV');
-  });
-
-  it('renders skeletons while loading', () => {
-    render(<PathwayCard isLoading />);
-
-    expect(document.querySelectorAll('.react-loading-skeleton')).toHaveLength(4);
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.getByTestId('pathway-card')).toBeInTheDocument();
-    expect(screen.getByTestId('pathway-card').querySelector('.badge')).not.toBeInTheDocument();
   });
 });

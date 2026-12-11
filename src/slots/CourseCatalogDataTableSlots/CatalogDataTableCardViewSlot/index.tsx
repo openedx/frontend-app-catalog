@@ -21,23 +21,21 @@ export interface CourseCatalogDataTableCardViewSlotProps {
 
 interface CatalogDataTableResultCardProps {
   original?: CatalogSearchResult;
-  isLoading?: boolean;
 }
 
 /**
  * CardView renders a single CardComponent for every row, so this wrapper
  * dispatches each result to its course or pathway card slot (the same
- * pattern as CatalogList on the home page).
+ * pattern as CatalogList on the home page). CardView renders its own
+ * skeletons while loading and never passes an isLoading prop here.
  */
-const CatalogDataTableResultCard = ({
-  original, isLoading,
-}: CatalogDataTableResultCardProps) => {
+const CatalogDataTableResultCard = ({ original }: CatalogDataTableResultCardProps) => {
   switch (original?.type) {
     case 'pathway':
-      return <CatalogDataTablePathwayCardSlot original={original} isLoading={isLoading} />;
+      return <CatalogDataTablePathwayCardSlot original={original} />;
     case 'course':
     default:
-      return <CatalogDataTableCourseCardSlot original={original} isLoading={isLoading} />;
+      return <CatalogDataTableCourseCardSlot original={original} />;
   }
 };
 

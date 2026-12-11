@@ -15,7 +15,6 @@ import messages from './messages';
 import type { PathwayCardProps } from './types';
 
 export const PathwayCard = ({
-  isLoading,
   pathwayId,
   name,
   org,
@@ -36,10 +35,8 @@ export const PathwayCard = ({
       }, intl)
     : null;
 
-  const pathwayDetailUrl = pathwayId
-    ? resolveRouteByRole(pathwayDetailRole, { pathwayId })?.url
-    : undefined;
-  const categoryBadgeLabel = (categoryLabel || '').trim();
+  const pathwayDetailUrl = resolveRouteByRole(pathwayDetailRole, { pathwayId })?.url;
+  const categoryBadgeLabel = categoryLabel.trim();
 
   return (
     <Card
@@ -48,8 +45,7 @@ export const PathwayCard = ({
       // TODO: Temporary use of `d-flex` to fix alignment. Remove once the related Paragon issue
       // (https://github.com/openedx/paragon/issues/3792) is resolved.
       className={`d-flex ${isExtraSmall ? 'w-100' : ''}`}
-      isClickable={!isLoading && Boolean(pathwayDetailUrl)}
-      isLoading={isLoading}
+      isClickable={Boolean(pathwayDetailUrl)}
       data-testid="pathway-card"
     >
       <Card.ImageCap
@@ -71,7 +67,7 @@ export const PathwayCard = ({
             {name}
           </CatalogCardTitle>
         )}
-        subtitle={itemCount !== undefined && (
+        subtitle={(
           <Stack gap={1} direction="horizontal">
             <Icon size="sm" src={FormatListBulleted} />
             <FormattedMessage {...messages.courseCount} values={{ count: itemCount }} />
