@@ -49,7 +49,7 @@ const PathwayDetail = ({ pathway }: { pathway: PathwayDetailData }) => {
           })}
         </title>
       </Helmet>
-      <Container fluid={false} size="xl" className="pathway-detail-page">
+      <div className="pathway-detail-page">
         <PathwayHero pathway={pathway} isNavSticky={isNavSticky} />
         <PathwayNavigation
           pathway={pathway}
@@ -57,18 +57,20 @@ const PathwayDetail = ({ pathway }: { pathway: PathwayDetailData }) => {
           isNavSticky={isNavSticky}
           onSelectSection={selectSection}
         />
-        <Layout {...PAGE_LAYOUT}>
-          <Layout.Element className="d-flex flex-column gap-5 mt-4 mb-4 mb-lg-0">
-            <Stack direction="vertical" gap={5}>
-              <PathwayAboutSection pathway={pathway} />
-              <PathwayCredentialsSection pathway={pathway} />
-            </Stack>
-          </Layout.Element>
-          <Layout.Element className="align-self-start mt-lg-4">
-            <PathwaySidebar pathway={pathway} />
-          </Layout.Element>
-        </Layout>
-      </Container>
+        <Container size="xl">
+          <Layout {...PAGE_LAYOUT}>
+            <Layout.Element className="d-flex flex-column gap-5 mt-4 mb-4 mb-lg-0">
+              <Stack direction="vertical" gap={5}>
+                <PathwayAboutSection pathway={pathway} />
+                <PathwayCredentialsSection pathway={pathway} />
+              </Stack>
+            </Layout.Element>
+            <Layout.Element className="align-self-start mt-lg-4">
+              <PathwaySidebar pathway={pathway} />
+            </Layout.Element>
+          </Layout>
+        </Container>
+      </div>
     </>
   );
 };
