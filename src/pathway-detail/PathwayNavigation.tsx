@@ -1,4 +1,4 @@
-import { Button, Nav } from '@openedx/paragon';
+import { Button, Container, Nav } from '@openedx/paragon';
 import { useIntl } from '@openedx/frontend-base';
 
 import type { IntlShape } from '@src/utils';
@@ -30,6 +30,7 @@ interface PathwayNavigationProps {
   onSelectSection: (sectionId: string) => void;
 }
 
+/** The full-width sticky panel; its content aligns with the page container. */
 export const PathwayNavigation = ({
   pathway,
   activeSection,
@@ -40,54 +41,51 @@ export const PathwayNavigation = ({
   const startLabel = formatStart(intl, pathway.start);
 
   return (
-    <div className="pathway-detail-nav position-sticky vw-100 border-bottom border-light-300 mt-1 mb-5">
-      {isNavSticky && (
-        <div className="pathway-detail-nav-summary d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 pt-3 pb-2">
-          <strong className="h4 mb-0">{pathway.name}</strong>
-          <div className="d-flex flex-column align-items-center">
-            <Button
-              className="pathway-detail-nav-cta"
-              variant="primary"
-              size="md"
-              disabled
-            >
-              {intl.formatMessage(pathway.isEnrolled ? messages.viewPathwayBtn : messages.enrollNowBtn)}
-            </Button>
-            {startLabel && (
-              <span className="small mt-1">
-                {intl.formatMessage(messages.startsOn, { date: startLabel })}
-              </span>
-            )}
+    <div className="pathway-detail-nav bg-white sticky-top border-bottom border-light-300 mb-5">
+      <Container size="xl">
+        {isNavSticky && (
+          <div className="pathway-detail-nav-summary d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 pt-3 pb-2">
+            <strong className="h4 mb-0">{pathway.name}</strong>
+            <div className="d-flex flex-column align-items-center">
+              <Button variant="primary" disabled>
+                {intl.formatMessage(pathway.isEnrolled ? messages.viewPathwayBtn : messages.enrollNowBtn)}
+              </Button>
+              {startLabel && (
+                <span className="small mt-1">
+                  {intl.formatMessage(messages.startsOn, { date: startLabel })}
+                </span>
+              )}
+            </div>
           </div>
-        </div>
-      )}
-      <Nav
-        as="nav"
-        aria-label={intl.formatMessage(messages.sectionsNavLabel)}
-        className="pathway-detail-nav-tabs d-flex flex-nowrap gap-4"
-      >
-        {SECTION_NAV_ITEMS.map(({ id, message }) => (
-          <Nav.Link
-            key={id}
-            href={`#${id}`}
-            // Controlled: react-bootstrap would otherwise keep its own uncontrolled
-            // activeKey after a click and underline that tab forever.
-            active={activeSection === id}
-            className="pathway-detail-nav-link px-0 d-flex align-items-center text-nowrap py-2"
-            aria-current={activeSection === id ? 'location' : undefined}
-            onClick={(event) => {
-              // A modified click follows the link natively (new tab or window);
-              // this page must not scroll or rewrite its own address.
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                return;
-              }
-              onSelectSection(id);
-            }}
-          >
-            {intl.formatMessage(message)}
-          </Nav.Link>
-        ))}
-      </Nav>
+        )}
+        <Nav
+          variant="tabs"
+          aria-label={intl.formatMessage(messages.sectionsNavLabel)}
+          className="pathway-detail-nav-tabs d-flex flex-nowrap gap-4"
+        >
+          {SECTION_NAV_ITEMS.map(({ id, message }) => (
+            <Nav.Link
+              key={id}
+              href={`#${id}`}
+              // Controlled: react-bootstrap would otherwise keep its own uncontrolled
+              // activeKey after a click and highlight that tab forever.
+              active={activeSection === id}
+              className="text-nowrap"
+              aria-current={activeSection === id ? 'location' : undefined}
+              onClick={(event) => {
+                // A modified click follows the link natively (new tab or window);
+                // this page must not scroll or rewrite its own address.
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                  return;
+                }
+                onSelectSection(id);
+              }}
+            >
+              {intl.formatMessage(message)}
+            </Nav.Link>
+          ))}
+        </Nav>
+      </Container>
     </div>
   );
 };
