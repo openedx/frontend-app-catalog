@@ -14,14 +14,12 @@ import { transformDataTableFilters } from './utils';
 export const useCatalogSearch = ({
   pageSize = DEFAULT_PAGE_SIZE,
   pageIndex = DEFAULT_PAGE_INDEX,
-  enableCourseSortingByStartDate = false,
   filters = {},
   searchString = '',
 }: Partial<CatalogSearchParams> = {}): CatalogSearchHook => {
   const [params, setParams] = useState<CatalogSearchParams>({
     pageSize,
     pageIndex,
-    enableCourseSortingByStartDate,
     filters,
     searchString,
   });
@@ -44,7 +42,6 @@ export const useCatalogSearch = ({
       const transformedParams: CatalogSearchParams = {
         pageSize: newParams.pageSize,
         pageIndex: newParams.pageIndex,
-        enableCourseSortingByStartDate: prevParams.enableCourseSortingByStartDate,
         filters: transformedFilters,
         searchString: newParams.searchString || '',
       };
