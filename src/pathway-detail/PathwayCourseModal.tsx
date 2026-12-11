@@ -107,28 +107,26 @@ export const PathwayCourseModal = ({ pathwayName, course, onClose }: PathwayCour
       isOpen={course !== null}
       onClose={onClose}
       size="xl"
-      // Dark variant styles the header with white text and inverts the
-      // close button to white; only the header tint is overridden in
-      // PathwayDetailPage.scss, the dialog body stays white.
+      // Paragon's dark variant gives the banner white text and a white close
+      // button; the dialog body keeps its own background.
       variant="dark"
       isOverflowVisible={false}
       // Near-full-screen below the md breakpoint while keeping the close
       // control; the default 80vh cap plus the internally scrollable
       // ModalDialog.Body bounds the dialog on larger screens.
       isFullscreenOnMobile
-      className="pathway-detail-course-modal"
     >
       {course && (
         <>
-          <ModalDialog.Header>
-            {/* Non-heading element: the banner is a compact bar, not a page heading. */}
+          <ModalDialog.Header className='bg-primary'>
+            {/* Not a heading: the banner only names the pathway context, so it stays out of the heading outline. */}
             <ModalDialog.Title as="p">
               {intl.formatMessage(messages.courseModalContextBanner, {
                 pathwayName: <strong>{pathwayName}</strong>,
               })}
             </ModalDialog.Title>
           </ModalDialog.Header>
-          <ModalDialog.Body>
+          <ModalDialog.Body className="m-4">
             <PathwayCourseModalContent course={course} shareUrl={courseShareUrl} />
           </ModalDialog.Body>
         </>

@@ -24,20 +24,54 @@ const renderCourseTitle = (course: PathwayCourse) => {
   const isBadge = kind === 'badge';
 
   return (
-    <span className="pathway-detail-course-title d-flex flex-column mx-3">
+    <span className="pathway-detail-course-title d-flex flex-column gap-1 mx-3">
       <strong>{course.title}</strong>
-      <span className="pathway-detail-course-meta d-flex align-items-center flex-wrap text-muted small">
-        <span className="d-inline-flex align-items-center">
+      <span className="pathway-detail-course-meta d-flex align-items-center flex-wrap gap-2 text-muted small">
+        <span className="d-inline-flex align-items-center gap-1">
           <Icon src={AccessTimeFilledIcon} size="sm" className="text-info-800" />
           {course.duration}
         </span>
-        <span className="d-inline-flex align-items-center">{course.pace}</span>
-        <span className="d-inline-flex align-items-center">
+        <span className="d-inline-flex align-items-center gap-1">
+          <span aria-hidden="true">·</span>
+          {course.pace}
+        </span>
+        <span className="d-inline-flex align-items-center gap-1">
           <Icon src={isBadge ? WorkspacePremium : Article} size="sm" className="text-info-800" />
           <FormattedMessage {...(isBadge ? messages.badgeCount : messages.certificateCount)} values={{ count }} />
         </span>
       </span>
     </span>
+  );
+};
+
+interface PathwayCourseDisclosureProps {
+  course: PathwayCourse;
+  onLearnMore: (course: PathwayCourse) => void;
+}
+
+/**
+ * One course row that opens in place
+ */
+const PathwayCourseDisclosure = ({ course, onLearnMore }: PathwayCourseDisclosureProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <Collapsible
+      // No side padding here: the trigger's expanded border-bottom is the
+      // card-wide divider, so it must reach both edges of the card.
+      className={isOpen ? 'py-2 bg-light-200' : 'py-2'}
+      styling="card"
+      open={isOpen}
+      onToggle={setIsOpen}
+      iconWhenClosed={<Icon src={AddIcon} />}
+      iconWhenOpen={<Icon src={RemoveIcon} />}
+      title={renderCourseTitle(course)}
+    >
+      <p className="m-3">{course.shortDescription}</p>
+      <Button className="m-3" variant="primary" size="sm" onClick={() => onLearnMore(course)}>
+        <FormattedMessage {...messages.learnMoreBtn} />
+      </Button>
+    </Collapsible>
   );
 };
 
@@ -76,21 +110,11 @@ export const PathwayAboutSection = ({ pathway }: PathwayAboutSectionProps) => {
         </Stack>
         <Stack id="pathway-courses-list" direction="vertical" gap={2}>
           {visibleCourses.map((course) => (
-            <Collapsible
-              // No side padding here: the trigger's expanded border-bottom is the
-              // card-wide divider, so it must reach both edges of the card.
-              className="py-2"
+            <PathwayCourseDisclosure
               key={course.id}
-              styling="card"
-              iconWhenClosed={<Icon src={AddIcon} />}
-              iconWhenOpen={<Icon src={RemoveIcon} />}
-              title={renderCourseTitle(course)}
-            >
-              <p className="m-3">{course.shortDescription}</p>
-              <Button className="m-3" variant="primary" size="sm" onClick={() => setSelectedCourse(course)}>
-                {intl.formatMessage(messages.learnMoreBtn)}
-              </Button>
-            </Collapsible>
+              course={course}
+              onLearnMore={setSelectedCourse}
+            />
           ))}
         </Stack>
         {pathway.courses.length > INITIAL_VISIBLE_COUNT && (
