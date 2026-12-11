@@ -449,7 +449,8 @@ describe('PathwayDetailPage', () => {
     // The clicked tab must lose its underline once the scrollspy moves away.
     expect(credentialsLink).not.toHaveClass('active');
     expect(credentialsLink).not.toHaveAttribute('aria-current');
-    expect(document.querySelectorAll('.pathway-detail-nav-link.active')).toHaveLength(1);
+    const sectionNav = screen.getByRole('navigation', { name: messages.sectionsNavLabel.defaultMessage });
+    expect(within(sectionNav).getAllByRole('link', { current: 'location' })).toHaveLength(1);
   });
 
   it('leaves a modified tab click to the browser instead of selecting the section', () => {
@@ -755,17 +756,17 @@ describe('PathwayDetailPage', () => {
     expect(firstCourseTrigger).toHaveAttribute('aria-expanded', 'false');
     expect(secondCourseTrigger).toHaveAttribute('aria-expanded', 'false');
     expect(within(firstCourse).queryByText(courses[0].shortDescription)).not.toBeInTheDocument();
-    expect(firstCourse).not.toHaveClass('is-open');
+    expect(firstCourse).not.toHaveClass('bg-light-200');
+    expect(secondCourse).not.toHaveClass('bg-light-200');
 
-    // Opening one course mounts only its body. Paragon marks the open card with
-    // is-open, which is what tints it; the root carries no horizontal padding,
-    // so the header/body divider it draws reaches both card edges.
+    // Opening one course mounts only its body. The root carries no horizontal
+    // padding, so the header/body divider Paragon draws reaches both card edges.
     await userEvent.click(firstCourseTrigger);
     expect(firstCourseTrigger).toHaveAttribute('aria-expanded', 'true');
-    expect(firstCourse).toHaveClass('is-open');
     expect(firstCourse).toHaveClass('py-2');
     expect(firstCourse).not.toHaveClass('px-3');
-    expect(secondCourse).not.toHaveClass('is-open');
+    expect(firstCourse).toHaveClass('bg-light-200');
+    expect(secondCourse).not.toHaveClass('bg-light-200');
     expect(secondCourseTrigger).toHaveAttribute('aria-expanded', 'false');
     expect(within(firstCourse).getByText(courses[0].shortDescription)).toBeVisible();
     expect(within(secondCourse).queryByText(courses[1].shortDescription)).not.toBeInTheDocument();
@@ -776,6 +777,13 @@ describe('PathwayDetailPage', () => {
     expect(secondCourseTrigger).toHaveAttribute('aria-expanded', 'true');
     expect(within(firstCourse).getByText(courses[0].shortDescription)).toBeVisible();
     expect(within(secondCourse).getByText(courses[1].shortDescription)).toBeVisible();
+    expect(secondCourse).toHaveClass('bg-light-200');
+
+    // Closing the first drops its tint without disturbing the second.
+    await userEvent.click(firstCourseTrigger);
+    expect(firstCourseTrigger).toHaveAttribute('aria-expanded', 'false');
+    expect(firstCourse).not.toHaveClass('bg-light-200');
+    expect(secondCourse).toHaveClass('bg-light-200');
   });
 
   describe('navigation scrollspy', () => {
