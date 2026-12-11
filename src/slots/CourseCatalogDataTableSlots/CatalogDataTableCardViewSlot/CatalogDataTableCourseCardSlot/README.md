@@ -7,7 +7,6 @@
 
 ### Slot Props
 
-* `isLoading?: boolean` — whether the card is in a loading state.
 * `courseId?: string` — the course's unique identifier.
 * `courseOrg?: string` — the organization offering the course.
 * `courseName?: string` — the course's display name.
@@ -116,14 +115,12 @@ Add the following to your site config to replace the course card with a custom c
  import '@openedx/frontend-base/shell/style';
 
 +const customCourseCard = ({
-+  isLoading,
 +  courseId,
 +  courseOrg,
 +  courseName,
 +  courseNumber,
 +  courseStartDate,
 +}: CatalogDataTableCourseCardSlotProps) => {
-+  if (isLoading) { return <Card isLoading />; }
 +  if (!courseId) { return null; }
 +
 +  return (

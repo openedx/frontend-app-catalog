@@ -14,6 +14,8 @@
 
 This slot is used to replace/modify/hide the entire Catalog page data table card view section.
 
+Each result is dispatched to the card slot for its type: pathway results go to [`catalogDataTablePathwayCard`](./CatalogDataTablePathwayCardSlot/) and everything else to [`catalogDataTableCourseCard`](./CatalogDataTableCourseCardSlot/).
+
 ## Examples
 
 ### Default content
@@ -112,7 +114,6 @@ Add the following to your site config to replace the card view with a custom 2-c
 +        <CatalogDataTableCourseCardSlot
 +          key={course.id}
 +          original={course}
-+          isLoading={false}
 +        />
 +      ))}
 +    </div>

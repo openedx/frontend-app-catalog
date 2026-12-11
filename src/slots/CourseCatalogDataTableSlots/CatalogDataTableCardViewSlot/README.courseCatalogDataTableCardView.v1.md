@@ -111,7 +111,6 @@ Add the following to your site config to replace the card view with a custom 2-c
 +        <CatalogDataTableCourseCardSlot
 +          key={course.id}
 +          original={course}
-+          isLoading={false}
 +        />
 +      ))}
 +    </div>
