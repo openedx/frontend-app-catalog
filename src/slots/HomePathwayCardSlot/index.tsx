@@ -1,43 +1,27 @@
 import { Slot } from '@openedx/frontend-base';
 
 import { PathwayCard } from '@src/generic';
-import type { Pathway } from '@src/generic/pathway-card/types';
+import type { Pathway, PathwayCardProps } from '@src/generic/pathway-card/types';
 
-export interface HomePathwayCardSlotProps {
-  isLoading?: boolean;
-  pathwayId?: string;
-  name?: string;
-  org?: string;
-  itemCount?: number;
-  imageUrl?: string;
-  startDate?: string;
-  advertisedStart?: string;
-  category?: string;
-  categoryLabel?: string;
-  categoryBackgroundColor?: string;
-  categoryTextColor?: string;
-}
+export type HomePathwayCardSlotProps = PathwayCardProps;
 
 const HomePathwayCardSlot = ({
   original: pathwayData,
-  isLoading,
 }: {
-  original?: Pathway;
-  isLoading?: boolean;
+  original: Pathway;
 }) => {
   const slotProps: HomePathwayCardSlotProps = {
-    isLoading,
-    pathwayId: pathwayData?.id,
-    name: pathwayData?.data.content.displayName,
-    org: pathwayData?.data.org,
-    itemCount: pathwayData?.data.itemCount,
-    imageUrl: pathwayData?.data.imageUrl,
-    startDate: pathwayData?.data.start,
-    advertisedStart: pathwayData?.data.advertisedStart,
-    category: pathwayData?.data.category,
-    categoryLabel: pathwayData?.data.categoryLabel,
-    categoryBackgroundColor: pathwayData?.data.categoryBackgroundColor,
-    categoryTextColor: pathwayData?.data.categoryTextColor,
+    pathwayId: pathwayData.id,
+    name: pathwayData.data.content.displayName,
+    org: pathwayData.data.org,
+    itemCount: pathwayData.data.itemCount,
+    imageUrl: pathwayData.data.imageUrl,
+    startDate: pathwayData.data.start,
+    advertisedStart: pathwayData.data.advertisedStart,
+    category: pathwayData.data.category,
+    categoryLabel: pathwayData.data.categoryLabel,
+    categoryBackgroundColor: pathwayData.data.categoryBackgroundColor,
+    categoryTextColor: pathwayData.data.categoryTextColor,
   };
 
   return (

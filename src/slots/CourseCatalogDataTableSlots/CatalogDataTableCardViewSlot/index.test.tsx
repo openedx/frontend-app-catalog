@@ -61,8 +61,8 @@ describe('CatalogDataTableResultCard', () => {
     expect(screen.getByTestId('course-card')).toBeInTheDocument();
   });
 
-  it('renders the course card slot for loading rows without a result', () => {
-    renderComponent({ isLoading: true });
+  it('renders the course card slot when there is no result', () => {
+    renderComponent({});
 
     expect(screen.getByTestId('course-card')).toBeInTheDocument();
   });

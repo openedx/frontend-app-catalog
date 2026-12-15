@@ -14,6 +14,8 @@
 
 This slot is used to replace/modify/hide the entire Catalog page data table card view section.
 
+Each result is dispatched to the card slot for its type: pathway results go to [`catalogDataTablePathwayCard`](./CatalogDataTablePathwayCardSlot/) and everything else to [`catalogDataTableCourseCard`](./CatalogDataTableCourseCardSlot/).
+
 ## Examples
 
 ### Default content
@@ -91,7 +93,7 @@ Add the following to your site config to replace the card view entirely (in this
 
 ![Custom 2-column grid layout reading displayData](./images/screenshot_custom_with_props.png)
 
-Add the following to your site config to replace the card view with a custom 2-column grid that maps over `displayData.results` and renders each course through the standard course card slot.
+Add the following to your site config to replace the card view with a custom 2-column grid that maps over `displayData.results` and renders each result through the default result card, which sends it to the course or pathway card slot.
 
 ```diff
 -import { EnvironmentTypes, SiteConfig, ... } from '@openedx/frontend-base';
@@ -100,7 +102,7 @@ Add the following to your site config to replace the card view with a custom 2-c
 -import { catalogApp } from './src';
 +import { catalogApp, type CatalogDataTableCardViewSlotProps } from './src';
 
-+import CatalogDataTableCourseCardSlot from '@src/slots/CourseCatalogDataTableSlots/CatalogDataTableCardViewSlot/CatalogDataTableCourseCardSlot';
++import { CatalogDataTableResultCard } from '@src/slots/CourseCatalogDataTableSlots/CatalogDataTableCardViewSlot';
 +
  import '@openedx/frontend-base/shell/style';
 
@@ -108,11 +110,10 @@ Add the following to your site config to replace the card view with a custom 2-c
 +  if (!displayData?.results) { return null; }
 +  return (
 +    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '2rem' }}>
-+      {displayData.results.map((course) => (
-+        <CatalogDataTableCourseCardSlot
-+          key={course.id}
-+          original={course}
-+          isLoading={false}
++      {displayData.results.map((result) => (
++        <CatalogDataTableResultCard
++          key={result.id}
++          original={result}
 +        />
 +      ))}
 +    </div>

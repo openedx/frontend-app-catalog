@@ -21,7 +21,6 @@ export interface CourseCatalogDataTableCardViewSlotProps {
 
 interface CatalogDataTableResultCardProps {
   original?: CatalogSearchResult;
-  isLoading?: boolean;
 }
 
 /**
@@ -29,15 +28,13 @@ interface CatalogDataTableResultCardProps {
  * dispatches each result to its course or pathway card slot (the same
  * pattern as CatalogList on the home page).
  */
-const CatalogDataTableResultCard = ({
-  original, isLoading,
-}: CatalogDataTableResultCardProps) => {
+const CatalogDataTableResultCard = ({ original }: CatalogDataTableResultCardProps) => {
   switch (original?.type) {
     case 'pathway':
-      return <CatalogDataTablePathwayCardSlot original={original} isLoading={isLoading} />;
+      return <CatalogDataTablePathwayCardSlot original={original} />;
     case 'course':
     default:
-      return <CatalogDataTableCourseCardSlot original={original} isLoading={isLoading} />;
+      return <CatalogDataTableCourseCardSlot original={original} />;
   }
 };
 
