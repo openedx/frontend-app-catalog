@@ -26,8 +26,7 @@ interface CatalogDataTableResultCardProps {
 /**
  * CardView renders a single CardComponent for every row, so this wrapper
  * dispatches each result to its course or pathway card slot (the same
- * pattern as CatalogList on the home page). CardView renders its own
- * skeletons while loading and never passes an isLoading prop here.
+ * pattern as CatalogList on the home page).
  */
 const CatalogDataTableResultCard = ({ original }: CatalogDataTableResultCardProps) => {
   switch (original?.type) {

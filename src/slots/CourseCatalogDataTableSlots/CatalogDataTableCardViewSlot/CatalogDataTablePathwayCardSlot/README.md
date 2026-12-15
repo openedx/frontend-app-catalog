@@ -20,7 +20,7 @@
 
 This slot is used to replace/modify/hide an entire Course catalog page data table pathway card.
 
-The data table card view renders its own skeletons while loading, so this slot only mounts for loaded results.
+This slot only mounts for loaded results.
 
 ## Examples
 
