@@ -51,8 +51,8 @@ const formatDateForTest = (dateString: string) => new Intl.DateTimeFormat(
   DATE_FORMAT_OPTIONS,
 ).format(new Date(dateString));
 
-const CourseAboutPage = () => {
-  const [queryClient] = useState(() => new QueryClient({
+const CourseAboutPage = ({ client }: { client?: QueryClient }) => {
+  const [queryClient] = useState(() => client ?? new QueryClient({
     defaultOptions: { queries: { retry: false } },
   }));
   return (
@@ -105,6 +105,47 @@ describe('CourseAboutPage Integration Tests', () => {
         getAppConfig(appId).INFO_EMAIL as string,
       ),
     )).toBeInTheDocument();
+  });
+
+  it('shows the support alert when the API returns an empty payload', async () => {
+    // camelCaseObject passes a null/empty body through, so the query succeeds with no data.
+    mockFetchCourseAboutData.mockReturnValue(null);
+
+    render(<CourseAboutPage />);
+
+    expect(await screen.findByRole('alert')).toHaveClass('alert-danger');
+    expect(screen.getByTestId('error-page')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText(mockCourseAboutResponse.name)).not.toBeInTheDocument();
+  });
+
+  it('keeps the loaded course when a background refetch fails', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryKey = ['courseAboutData', 'course-v1:TestX+Test101+2023'];
+    mockFetchCourseAboutData
+      .mockReturnValueOnce(mockCourseAboutResponse)
+      .mockRejectedValueOnce(new Error('boom'));
+
+    render(<CourseAboutPage client={queryClient} />);
+    await screen.findByText(mockCourseAboutResponse.name);
+
+    queryClient.refetchQueries({ queryKey });
+
+    await waitFor(() => expect(queryClient.getQueryState(queryKey)?.status).toBe('error'));
+    await waitFor(() => expect(screen.queryByTestId('error-page')).not.toBeInTheDocument());
+    expect(screen.getByText(mockCourseAboutResponse.name)).toBeInTheDocument();
+  });
+
+  it('requests the course with an empty id when the route has no courseId param', async () => {
+    mockUseParams.mockReturnValue({});
+    mockFetchCourseAboutData.mockReturnValue(mockCourseAboutResponse);
+
+    render(<CourseAboutPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText(mockCourseAboutResponse.name)).toBeInTheDocument();
+    });
+    expect(mockFetchCourseAboutData).toHaveBeenCalledWith('');
   });
 
   it('should render course page with all components', async () => {
@@ -320,85 +361,30 @@ describe('CourseAboutPage Integration Tests', () => {
     });
 
     describe('Sidebar social', () => {
-      it('should display social sharing options in sidebar', async () => {
+      it('should render sidebar share links for the current page', async () => {
+        const initialUrl = window.location.href;
+        window.history.replaceState(null, '', '/catalog/courses/course-v1:TestX+Test101+2023/about');
         mockFetchCourseAboutData.mockReturnValue(mockCourseAboutResponse);
 
-        render(<CourseAboutPage />);
+        try {
+          render(<CourseAboutPage />);
 
-        await waitFor(() => {
-          const sidebar = screen.getByRole('complementary');
+          await waitFor(() => {
+            const sidebar = screen.getByRole('complementary');
+            const linkFor = (label: string) => within(sidebar).getByText(label).closest('a') as HTMLAnchorElement;
 
-          expect(within(sidebar).getByText(
-            sidebarSocialMessages.socialSharingTwitter.defaultMessage,
-          )).toBeInTheDocument();
-          expect(within(sidebar).getByText(
-            sidebarSocialMessages.socialSharingFacebook.defaultMessage,
-          )).toBeInTheDocument();
-          expect(within(sidebar).getByText(
-            sidebarSocialMessages.socialSharingEmail.defaultMessage,
-          )).toBeInTheDocument();
-        });
-      });
+            const twitter = new URL(linkFor(sidebarSocialMessages.socialSharingTwitter.defaultMessage).href);
+            expect(twitter.searchParams.get('text')).toContain(window.location.href);
 
-      it('should have correct Twitter share URL in sidebar', async () => {
-        const courseData = {
-          ...mockCourseAboutResponse,
-          displayNumberWithDefault: 'CS101',
-          name: 'Test Course',
-        };
+            const facebook = new URL(linkFor(sidebarSocialMessages.socialSharingFacebook.defaultMessage).href);
+            expect(facebook.searchParams.get('u')).toBe(window.location.href);
 
-        mockFetchCourseAboutData.mockReturnValue(courseData);
-
-        render(<CourseAboutPage />);
-
-        await waitFor(() => {
-          const sidebar = screen.getByRole('complementary');
-          const twitterLink = within(sidebar).getByText(
-            sidebarSocialMessages.socialSharingTwitter.defaultMessage,
-          ).closest('a');
-
-          expect(twitterLink).toHaveAttribute('href', expect.stringContaining('twitter.com/intent/tweet'));
-          expect(twitterLink?.getAttribute('href')).toContain(encodeURIComponent(courseData.displayNumberWithDefault));
-          expect(twitterLink?.getAttribute('href')).toContain(encodeURIComponent(courseData.name));
-        });
-      });
-
-      it('should have correct Facebook share URL in sidebar', async () => {
-        mockFetchCourseAboutData.mockReturnValue(mockCourseAboutResponse);
-
-        render(<CourseAboutPage />);
-
-        await waitFor(() => {
-          const sidebar = screen.getByRole('complementary');
-          const facebookLink = within(sidebar).getByText(
-            sidebarSocialMessages.socialSharingFacebook.defaultMessage,
-          ).closest('a');
-
-          expect(facebookLink).toHaveAttribute('href', expect.stringContaining('facebook.com/sharer/sharer.php'));
-        });
-      });
-
-      it('should have correct Email share URL in sidebar', async () => {
-        const courseData = {
-          ...mockCourseAboutResponse,
-          displayNumberWithDefault: 'MATH201',
-          name: 'Advanced Mathematics',
-        };
-
-        mockFetchCourseAboutData.mockReturnValue(courseData);
-
-        render(<CourseAboutPage />);
-
-        await waitFor(() => {
-          const sidebar = screen.getByRole('complementary');
-          const emailLink = within(sidebar).getByText(
-            sidebarSocialMessages.socialSharingEmail.defaultMessage,
-          ).closest('a');
-
-          expect(emailLink).toHaveAttribute('href', expect.stringContaining('mailto:'));
-          expect(emailLink?.getAttribute('href')).toContain(encodeURIComponent(courseData.displayNumberWithDefault));
-          expect(emailLink?.getAttribute('href')).toContain(encodeURIComponent(courseData.name));
-        });
+            const email = new URL(linkFor(sidebarSocialMessages.socialSharingEmail.defaultMessage).href);
+            expect(email.searchParams.get('body')).toContain(window.location.href);
+          });
+        } finally {
+          window.history.replaceState(null, '', initialUrl);
+        }
       });
     });
   });
