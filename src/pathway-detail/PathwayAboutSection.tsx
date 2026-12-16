@@ -49,9 +49,6 @@ interface PathwayCourseDisclosureProps {
   onLearnMore: (course: PathwayCourse) => void;
 }
 
-/**
- * One course row that opens in place
- */
 const PathwayCourseDisclosure = ({ course, onLearnMore }: PathwayCourseDisclosureProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
