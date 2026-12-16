@@ -59,6 +59,7 @@ export const PathwayNavigation = ({
           </div>
         )}
         <Nav
+          as="nav"
           variant="tabs"
           aria-label={intl.formatMessage(messages.sectionsNavLabel)}
           className="pathway-detail-nav-tabs d-flex flex-nowrap gap-4"
