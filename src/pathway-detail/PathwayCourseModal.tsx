@@ -13,10 +13,7 @@ import { mockPathwayDetailData } from '@src/__mocks__/pathway';
 import messages from './messages';
 import type { PathwayCourse } from './types';
 
-/**
- * Course IDs of the static pathway fixture. Their About pages are static slugs
- * the LMS cannot resolve, so they always render the bundled fixture.
- */
+/** Course IDs defined by the static pathway fixture. */
 const fixtureCourseIds = new Set(mockPathwayDetailData.courses.map(({ id }) => id));
 
 /**
@@ -67,9 +64,8 @@ const PathwayCourseModalFetchedContent = ({ course, shareUrl }: PathwayCourseMod
 };
 
 /**
- * Course About content for the selected course. A static pathway fixture course
- * renders the fixture directly instead of fetching, so nothing is written to
- * the shared Course About cache entry the standalone page reads.
+ * Fixture courses render without fetching, so the shared Course About cache
+ * entry the standalone page reads stays untouched.
  */
 const PathwayCourseModalContent = ({ course, shareUrl }: PathwayCourseModalContentProps) => {
   if (fixtureCourseIds.has(course.id)) {
