@@ -32,8 +32,3 @@ export interface ShareCopy {
   emailSubject: string;
   emailBody: (url: string) => string;
 }
-
-export interface ShareLinksResult {
-  /** Empty when the target is hidden. */
-  links: ShareLink[];
-}

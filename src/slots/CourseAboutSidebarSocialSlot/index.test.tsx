@@ -49,7 +49,7 @@ const copy: ShareCopy = {
 };
 
 const renderSlot = (shareTarget: ShareTarget) => {
-  const { links } = getShareLinks(copy, shareTarget);
+  const links = getShareLinks(copy, shareTarget);
 
   return render(
     <IntlProvider locale="en">

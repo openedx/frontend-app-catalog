@@ -5,9 +5,7 @@ import {
   Email as EmailIcon,
 } from '@openedx/paragon/icons';
 
-import type {
-  ShareCopy, ShareLink, ShareLinksResult, ShareTarget,
-} from './types';
+import type { ShareCopy, ShareLink, ShareTarget } from './types';
 
 const twitterDestination = (text: string) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
 const facebookDestination = (url: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
@@ -91,13 +89,13 @@ const resolveHref = (target: ShareTarget): string | null => {
  * Builds the share controls in the canonical order: X/Twitter, Facebook,
  * email. Copy callbacks are only invoked when there is something to share.
  */
-export const getShareLinks = (copy: ShareCopy, target: ShareTarget): ShareLinksResult => {
+export const getShareLinks = (copy: ShareCopy, target: ShareTarget): ShareLink[] => {
   const href = resolveHref(target);
   if (!href) {
-    return { links: [] };
+    return [];
   }
 
-  const links: ShareLink[] = [
+  return [
     {
       id: 'twitter',
       destination: twitterDestination(copy.twitterText(href)),
@@ -117,6 +115,4 @@ export const getShareLinks = (copy: ShareCopy, target: ShareTarget): ShareLinksR
       screenReaderText: copy.emailLabel,
     },
   ];
-
-  return { links };
 };

@@ -20,7 +20,7 @@ const SidebarSocial = ({
   const intl = useIntl();
 
   // Re-read the current page URL on each render to pick up changes to its #fragment.
-  const { links } = getShareLinks({
+  const links = getShareLinks({
     twitterLabel: intl.formatMessage(messages.socialSharingTwitter),
     facebookLabel: intl.formatMessage(messages.socialSharingFacebook),
     emailLabel: intl.formatMessage(messages.socialSharingEmail),

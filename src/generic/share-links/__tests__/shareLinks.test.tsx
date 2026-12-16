@@ -39,7 +39,7 @@ describe('share-links', () => {
     it('builds the three links in canonical order with stable ids and icons', () => {
       const copy = makeCopy();
 
-      const { links } = getShareLinks(copy, { kind: 'current-page' });
+      const links = getShareLinks(copy, { kind: 'current-page' });
 
       expect(links.map((link) => link.id)).toEqual(['twitter', 'facebook', 'email']);
       expect(links.map((link) => link.icon)).toEqual([BsTwitterXIcon, BsFacebookIcon, EmailIcon]);
@@ -52,7 +52,7 @@ describe('share-links', () => {
       const href = 'https://example.com/courses/1/about?a=1&b=2';
       const copy = makeCopy({ emailSubject: 'Subject & more' });
 
-      const { links } = getShareLinks(copy, { kind: 'url', href });
+      const links = getShareLinks(copy, { kind: 'url', href });
       const [twitter, facebook, email] = links;
 
       expect(twitter.destination).toBe(
@@ -76,7 +76,7 @@ describe('share-links', () => {
       const href = 'https://example.com/courses/1/about';
       const copy = makeCopy();
 
-      const { links } = getShareLinks(copy, { kind: 'url', href });
+      const links = getShareLinks(copy, { kind: 'url', href });
       const [twitter, facebook, email] = links;
 
       expect(copy.twitterText).toHaveBeenCalledWith(href);
@@ -88,26 +88,26 @@ describe('share-links', () => {
 
     it('reads the current page fresh on every call, including the hash', () => {
       const copy = makeCopy();
-      const facebookHref = (links: ReturnType<typeof getShareLinks>['links']) => new URL(links[1].destination)
+      const facebookHref = (links: ReturnType<typeof getShareLinks>) => new URL(links[1].destination)
         .searchParams.get('u');
 
       const first = getShareLinks(copy, { kind: 'current-page' });
-      expect(facebookHref(first.links)).toBe(window.location.href);
+      expect(facebookHref(first)).toBe(window.location.href);
 
       window.history.replaceState(null, '', '/catalog/courses/course-1/about#credentials');
       const second = getShareLinks(copy, { kind: 'current-page' });
-      const secondHref = facebookHref(second.links);
+      const secondHref = facebookHref(second);
 
       expect(secondHref).toBe(window.location.href);
       expect(secondHref).toContain('#credentials');
-      expect(secondHref).not.toBe(facebookHref(first.links));
-      expect(new URL(second.links[0].destination).searchParams.get('text')).toContain('#credentials');
+      expect(secondHref).not.toBe(facebookHref(first));
+      expect(new URL(second[0].destination).searchParams.get('text')).toContain('#credentials');
     });
 
     it('hides sharing without invoking any copy callback', () => {
       const copy = makeCopy();
 
-      expect(getShareLinks(copy, { kind: 'hidden' })).toEqual({ links: [] });
+      expect(getShareLinks(copy, { kind: 'hidden' })).toEqual([]);
       expect(copy.twitterText).not.toHaveBeenCalled();
       expect(copy.emailBody).not.toHaveBeenCalled();
     });
@@ -123,7 +123,7 @@ describe('share-links', () => {
       ];
 
       unusable.forEach((href) => {
-        expect(getShareLinks(copy, { kind: 'url', href })).toEqual({ links: [] });
+        expect(getShareLinks(copy, { kind: 'url', href })).toEqual([]);
       });
 
       // Validation happens before any copy is composed.
@@ -137,7 +137,7 @@ describe('share-links', () => {
       Object.defineProperty(window, 'location', { value: { href: 'ftp://example.com/x' }, configurable: true });
 
       try {
-        expect(getShareLinks(copy, { kind: 'current-page' })).toEqual({ links: [] });
+        expect(getShareLinks(copy, { kind: 'current-page' })).toEqual([]);
       } finally {
         if (descriptor) {
           Object.defineProperty(window, 'location', descriptor);
@@ -151,7 +151,7 @@ describe('share-links', () => {
       Object.defineProperty(globalThis, 'window', { value: undefined, configurable: true });
 
       try {
-        expect(getShareLinks(copy, { kind: 'current-page' })).toEqual({ links: [] });
+        expect(getShareLinks(copy, { kind: 'current-page' })).toEqual([]);
       } finally {
         if (descriptor) {
           Object.defineProperty(globalThis, 'window', descriptor);
@@ -239,7 +239,7 @@ describe('share-links', () => {
   describe('ShareLinks', () => {
     it('renders one labelled link per share control', () => {
       const copy = makeCopy();
-      const { links } = getShareLinks(copy, { kind: 'url', href: 'https://example.com/x' });
+      const links = getShareLinks(copy, { kind: 'url', href: 'https://example.com/x' });
 
       renderLinks(links);
 
@@ -254,7 +254,7 @@ describe('share-links', () => {
     });
 
     it('renders nothing when there is nothing to share', () => {
-      const { links } = getShareLinks(makeCopy(), { kind: 'hidden' });
+      const links = getShareLinks(makeCopy(), { kind: 'hidden' });
 
       const { container } = render(
         <IntlProvider locale="en"><ShareLinks links={links} /></IntlProvider>,
