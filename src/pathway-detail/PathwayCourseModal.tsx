@@ -107,8 +107,6 @@ export const PathwayCourseModal = ({ pathwayName, course, onClose }: PathwayCour
       isOpen={course !== null}
       onClose={onClose}
       size="xl"
-      // Paragon's dark variant gives the banner white text and a white close
-      // button; the dialog body keeps its own background.
       variant="dark"
       isOverflowVisible={false}
       // Near-full-screen below the md breakpoint while keeping the close
