@@ -12,8 +12,6 @@ const CourseSidebar = ({ courseAboutData, shareTarget }: {
 }) => (
   <Card>
     <Card.Section className="p-0">
-      {/* A hidden policy means no share target is available, so the social
-          controls and their Slot are not rendered at all. */}
       {shareTarget?.kind !== 'hidden' && (
         <SidebarSocial courseAboutData={courseAboutData} shareTarget={shareTarget} />
       )}
