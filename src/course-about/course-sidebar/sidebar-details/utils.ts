@@ -17,8 +17,7 @@ export const getSidebarDetails = (
   intl: IntlShape,
   courseAboutData: CourseAboutData,
 ) => {
-  // Only format a date that exists: an absent start reaches Intl as an
-  // invalid date, which throws even when the row itself is hidden.
+  // An empty date reaches Intl as an invalid date and throws.
   const startDate = courseAboutData.advertisedStart || courseAboutData.start;
 
   return [
