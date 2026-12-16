@@ -8,7 +8,6 @@ interface PathwayNavigation {
   selectSection: (sectionId: string) => void;
 }
 
-/** The section named by a `#hash`, or null when absent or unknown. */
 const getSectionFromHash = (hash: string): string | null => {
   const sectionId = hash.slice(1);
   return SECTION_NAV_ITEMS.some(({ id }) => id === sectionId) ? sectionId : null;
@@ -36,7 +35,6 @@ const isPinned = (nav: HTMLElement): boolean => {
   return top <= 0 && bottom > 0;
 };
 
-/** The mount address's deep link, and how far it has been honoured. */
 interface InitialDeepLink {
   /** Section whose deep-link scroll is still owed; null once it is settled. */
   pendingTargetId: string | null;
@@ -46,14 +44,7 @@ interface InitialDeepLink {
   lastAlignedNavHeight: number | null;
 }
 
-/**
- * Page-local navigation state: the active section (scrollspy + tab clicks) and
- * whether the sticky bar is pinned. Owns the IntersectionObserver, the panel
- * height measurement and the hash sync for the pathway detail page.
- */
 export const usePathwayNavigation = (): PathwayNavigation => {
-  // Only the first result is retained: the ref keeps the mount target while the
-  // initializer expression is re-evaluated on every render.
   const mountTargetId = getSectionFromHash(window.location.hash);
   const deepLink = useRef<InitialDeepLink>({
     pendingTargetId: mountTargetId,
@@ -63,10 +54,7 @@ export const usePathwayNavigation = (): PathwayNavigation => {
   // The address's section hash, held in state so synchronizing a different hash
   // re-renders even when the derived section is unchanged (e.g. '' -> '#about').
   const [activeHash, setActiveHash] = useState<string>(() => window.location.hash);
-  // Derived, not stored: an absent or unknown hash shows the first tab.
   const activeSection = getSectionFromHash(activeHash) ?? SECTION_NAV_ITEMS[0].id;
-  // True while the sticky bar is pinned at the viewport top, which is when it
-  // takes over the summary (name, call to action, start date) from the hero.
   const [isNavSticky, setIsNavSticky] = useState(false);
   const intersectingSections = useRef(new Set<string>());
 
@@ -215,7 +203,6 @@ export const usePathwayNavigation = (): PathwayNavigation => {
     // height - and therefore the boundary - is re-measured on every toggle.
   }, [isNavSticky]);
 
-  // Detect whether the sticky bar is actually pinned.
   useEffect(() => {
     const nav = document.querySelector<HTMLElement>('.pathway-detail-nav');
     if (!nav) {

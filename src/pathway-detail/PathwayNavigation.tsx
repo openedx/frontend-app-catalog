@@ -30,7 +30,6 @@ interface PathwayNavigationProps {
   onSelectSection: (sectionId: string) => void;
 }
 
-/** The full-width sticky panel; its content aligns with the page container. */
 export const PathwayNavigation = ({
   pathway,
   activeSection,
