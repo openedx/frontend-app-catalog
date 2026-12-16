@@ -27,7 +27,6 @@ interface PathwayHeroProps {
   isNavSticky: boolean;
 }
 
-/** The full-width light band; its content aligns with the page container. */
 export const PathwayHero = ({ pathway, isNavSticky }: PathwayHeroProps) => (
   <header className="pathway-detail-hero bg-light-200 py-6">
     <Container size="xl">

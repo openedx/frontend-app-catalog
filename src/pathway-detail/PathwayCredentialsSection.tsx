@@ -18,7 +18,6 @@ interface PathwayCredentialCardProps {
   credential: PathwayCredential;
 }
 
-/** One credential a learner can earn; the pathway-level certificate card is separate. */
 const PathwayCredentialCard = ({ credential }: PathwayCredentialCardProps) => {
   const isBadge = credential.kind === 'badge';
 
