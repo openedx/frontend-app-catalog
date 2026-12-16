@@ -1,0 +1,14 @@
+.pathway-detail-page {
+  // Height of the sticky panel in px: the hook measures the panel, writes the
+  // result here, and scroll-margin-top reads it, so the two offsets cannot
+  // drift. px is required because rootMargin accepts only px/%.
+  --pathway-detail-nav-height: 56px;
+
+  .pathway-detail-hero-image {
+    max-height: 16rem;
+  }
+
+  .pathway-detail-section {
+    scroll-margin-top: var(--pathway-detail-nav-height);
+  }
+}
