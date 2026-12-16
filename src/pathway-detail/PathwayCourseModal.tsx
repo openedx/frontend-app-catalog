@@ -118,7 +118,7 @@ export const PathwayCourseModal = ({ pathwayName, course, onClose }: PathwayCour
     >
       {course && (
         <>
-          <ModalDialog.Header className='bg-primary'>
+          <ModalDialog.Header className="bg-primary">
             {/* Not a heading: the banner only names the pathway context, so it stays out of the heading outline. */}
             <ModalDialog.Title as="p">
               {intl.formatMessage(messages.courseModalContextBanner, {
