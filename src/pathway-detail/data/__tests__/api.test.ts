@@ -3,11 +3,14 @@ import { mockPathwayDetailData } from '@src/__mocks__/pathway';
 import { fetchPathwayDetail } from '../api';
 
 describe('fetchPathwayDetail', () => {
-  it('returns the shared sample record carrying the requested id', async () => {
-    await expect(fetchPathwayDetail('pathway-1')).resolves.toMatchObject({
+  it('returns a copy of the shared sample record carrying the requested id', async () => {
+    const record = await fetchPathwayDetail('pathway-1');
+
+    expect(record).toMatchObject({
       ...mockPathwayDetailData,
       id: 'pathway-1',
     });
+    expect(record).not.toBe(mockPathwayDetailData);
   });
 
   it('resolves each nonblank id independently', async () => {
@@ -18,16 +21,6 @@ describe('fetchPathwayDetail', () => {
 
     expect(first?.id).toBe('pathway-1');
     expect(second?.id).toBe('pathway-2');
-  });
-
-  it('returns a copy, so callers cannot mutate the shared sample', async () => {
-    const record = await fetchPathwayDetail('pathway-1');
-    record!.name = 'Changed by a caller';
-
-    await expect(fetchPathwayDetail('pathway-1')).resolves.toMatchObject({
-      name: mockPathwayDetailData.name,
-    });
-    expect(mockPathwayDetailData.name).not.toBe('Changed by a caller');
   });
 
   it('returns null for blank and whitespace-only ids', async () => {

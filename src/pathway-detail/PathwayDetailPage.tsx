@@ -59,7 +59,7 @@ const PathwayDetail = ({ pathway }: { pathway: PathwayDetailData }) => {
         />
         <Container size="xl">
           <Layout {...PAGE_LAYOUT}>
-            <Layout.Element className="d-flex flex-column gap-5 mt-4 mb-4 mb-lg-0">
+            <Layout.Element className="mt-4 mb-4 mb-lg-0">
               <Stack direction="vertical" gap={5}>
                 <PathwayAboutSection pathway={pathway} />
                 <PathwayCredentialsSection pathway={pathway} />
@@ -77,8 +77,8 @@ const PathwayDetail = ({ pathway }: { pathway: PathwayDetailData }) => {
 
 const PathwayDetailPage = () => {
   const intl = useIntl();
-  const { pathwayId } = useParams<{ pathwayId: string }>();
-  const { data: pathway, isPending, isError } = usePathwayDetail(pathwayId ?? '');
+  const { pathwayId = '' } = useParams<{ pathwayId: string }>();
+  const { data: pathway, isPending, isError } = usePathwayDetail(pathwayId);
 
   const notFound = (
     <Container size="sm">
@@ -89,7 +89,7 @@ const PathwayDetailPage = () => {
   );
 
   // A blank id never starts a query, so it must not wait on a pending one.
-  if (!pathwayId?.trim()) {
+  if (!pathwayId.trim()) {
     return notFound;
   }
 

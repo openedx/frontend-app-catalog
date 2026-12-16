@@ -238,6 +238,24 @@ const fireIntersections = (...entries: IntersectionObserverEntry[]) => {
   act(() => observer.callback(entries, observer as unknown as IntersectionObserver));
 };
 
+const installScrollIntoViewMock = () => {
+  const scrollIntoView = jest.fn();
+  const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+  Object.defineProperty(Element.prototype, 'scrollIntoView', {
+    configurable: true,
+    writable: true,
+    value: scrollIntoView,
+  });
+  const restore = () => {
+    if (originalScrollIntoView) {
+      Object.defineProperty(Element.prototype, 'scrollIntoView', originalScrollIntoView);
+    } else {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  };
+  return { scrollIntoView, restore };
+};
+
 describe('PathwayDetailPage', () => {
   beforeEach(() => {
     mockFetchPathwayDetail.mockReset();
@@ -609,7 +627,6 @@ describe('PathwayDetailPage', () => {
     // Expanding courses does not change credentials.
     await userEvent.click(coursesSeeMore);
     expect(within(aboutSection).getByText(courses[7].title)).toBeInTheDocument();
-    // The expanded control flips its chevron up.
     expect(iconPath(within(aboutSection).getByRole('button', { name: messages.seeLessBtn.defaultMessage }))).toBe(iconPathOf(ExpandLess));
     expect(within(credentialsSection).queryByText(firstHiddenCredential)).not.toBeInTheDocument();
 
@@ -923,186 +940,7 @@ describe('PathwayDetailPage', () => {
       replaceState.mockRestore();
     });
 
-    it('honours a cold #credentials deep link, then follows a scroll to About', async () => {
-      const scrollIntoView = jest.fn();
-      const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-      Object.defineProperty(Element.prototype, 'scrollIntoView', {
-        configurable: true,
-        writable: true,
-        value: scrollIntoView,
-      });
-
-      try {
-        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
-        await renderPathwayDetailPage();
-
-        const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
-        const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
-        const about = document.getElementById('about') as HTMLElement;
-        const credentials = document.getElementById('credentials') as HTMLElement;
-        const scrolledTo = (scrollIntoView.mock.instances[0] as HTMLElement | undefined)?.id ?? null;
-
-        if (scrolledTo) {
-          // The fix navigated to the target: model the applied scroll, with
-          // the stuck nav and Credentials at the measured 143px boundary.
-          const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
-          jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 143, height: 143 } as DOMRect);
-          setSectionTop(about, -200);
-          setSectionTop(credentials, 143);
-          act(() => {
-            window.dispatchEvent(new Event('scroll'));
-          });
-          fireIntersections(makeEntry(credentials, true));
-        } else {
-          // No initial navigation: the real cold entries still report About as
-          // nearest the boundary while Credentials is off-screen.
-          setSectionTop(about, 56);
-          setSectionTop(credentials, 1603);
-          fireIntersections(makeEntry(about, true));
-        }
-
-        // The deep link was navigated to and remains active, not rewritten.
-        expect({
-          scrolledTo,
-          hash: window.location.hash,
-          credentialsActive: credentialsLink.getAttribute('aria-current'),
-          aboutActive: aboutLink.getAttribute('aria-current'),
-        }).toEqual({
-          scrolledTo: 'credentials',
-          hash: '#credentials',
-          credentialsActive: 'location',
-          aboutActive: null,
-        });
-
-        // A genuine scroll back to About follows the observer again.
-        setSectionTop(about, 143);
-        setSectionTop(credentials, -100);
-        act(() => {
-          window.dispatchEvent(new Event('scroll'));
-        });
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
-
-        expect(window.location.hash).toBe('#about');
-        expect(aboutLink).toHaveAttribute('aria-current', 'location');
-        expect(credentialsLink).not.toHaveAttribute('aria-current');
-      } finally {
-        if (originalScrollIntoView) {
-          Object.defineProperty(Element.prototype, 'scrollIntoView', originalScrollIntoView);
-        } else {
-          Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-        }
-      }
-    });
-
-    it('keeps a clamped cold #credentials deep link through the first observer, then follows a scroll to About', async () => {
-      const scrollIntoView = jest.fn();
-      const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-      Object.defineProperty(Element.prototype, 'scrollIntoView', {
-        configurable: true,
-        writable: true,
-        value: scrollIntoView,
-      });
-
-      try {
-        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
-        await renderPathwayDetailPage();
-
-        const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
-        const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
-        const about = document.getElementById('about') as HTMLElement;
-        const credentials = document.getElementById('credentials') as HTMLElement;
-
-        // The scroll was attempted, but jsdom applies none: both sections stay
-        // visible, the nav is unpinned and About is nearer the 56px boundary.
-        expect((scrollIntoView.mock.instances[0] as HTMLElement | undefined)?.id).toBe('credentials');
-        setSectionTop(about, 0);
-        setSectionTop(credentials, 500);
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, true));
-
-        expect(window.location.hash).toBe('#credentials');
-        expect(credentialsLink).toHaveAttribute('aria-current', 'location');
-        expect(aboutLink).not.toHaveAttribute('aria-current');
-
-        // A genuine scroll to About resumes normal hash sync.
-        setSectionTop(about, 56);
-        setSectionTop(credentials, -100);
-        act(() => {
-          window.dispatchEvent(new Event('scroll'));
-        });
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
-
-        expect(window.location.hash).toBe('#about');
-        expect(aboutLink).toHaveAttribute('aria-current', 'location');
-        expect(credentialsLink).not.toHaveAttribute('aria-current');
-      } finally {
-        if (originalScrollIntoView) {
-          Object.defineProperty(Element.prototype, 'scrollIntoView', originalScrollIntoView);
-        } else {
-          Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-        }
-      }
-    });
-
-    it('keeps a cold #credentials deep link when a rebuild precedes the first delivery', async () => {
-      const scrollIntoView = jest.fn();
-      const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-      Object.defineProperty(Element.prototype, 'scrollIntoView', {
-        configurable: true,
-        writable: true,
-        value: scrollIntoView,
-      });
-
-      try {
-        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
-        await renderPathwayDetailPage();
-        const replaceState = jest.spyOn(window.history, 'replaceState');
-        const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
-        const about = document.getElementById('about') as HTMLElement;
-        const credentials = document.getElementById('credentials') as HTMLElement;
-
-        // Mounting has no layout, so nothing is pinned and the deep link is aligned by
-        // the first observer's build. That pass consumes the alignment request.
-        expect(scrollIntoView.mock.instances.map((element) => (element as HTMLElement).id)).toEqual(['credentials']);
-
-        // The summary mounts and grows the pinned bar, rebuilding the observer before
-        // either instance delivered a single entry.
-        jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ top: -1, bottom: 148, height: 148 } as DOMRect);
-        act(() => {
-          window.dispatchEvent(new Event('scroll'));
-        });
-        expect(MockIntersectionObserver.instances).toHaveLength(2);
-        expect(MockIntersectionObserver.instances[0].disconnect).toHaveBeenCalled();
-
-        // Clamped scroll: the address still names Credentials while About sits nearest
-        // the 148px boundary. The rebuilt observer's first delivery must not rewrite it.
-        setSectionTop(about, 148);
-        setSectionTop(credentials, 1200);
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, true));
-
-        expect(replaceState).not.toHaveBeenCalled();
-        expect(window.location.hash).toBe('#credentials');
-        expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-          .toHaveAttribute('aria-current', 'location');
-        expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-          .not.toHaveAttribute('aria-current');
-
-        // The protection covers one delivery only: the next scroll to About still syncs.
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
-
-        expect(window.location.hash).toBe('#about');
-        expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-          .toHaveAttribute('aria-current', 'location');
-      } finally {
-        if (originalScrollIntoView) {
-          Object.defineProperty(Element.prototype, 'scrollIntoView', originalScrollIntoView);
-        } else {
-          Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-        }
-      }
-    });
-
     it('derives the rootMargin from the nav-height CSS custom property', async () => {
-      // 56px boundary from the beforeEach mock.
       await renderPathwayDetailPage();
       expect(getObserver().options.rootMargin).toBe('-56px 0px 0px 0px');
 
@@ -1155,16 +993,138 @@ describe('PathwayDetailPage', () => {
       expect(observer.disconnect).toHaveBeenCalledTimes(1);
     });
 
-    it('ignores a missing deep-link target when only some sections are rendered', () => {
-      const scrollIntoView = jest.fn();
-      const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-      Object.defineProperty(Element.prototype, 'scrollIntoView', {
-        configurable: true,
-        writable: true,
-        value: scrollIntoView,
+    it('does nothing when the page layout is absent', () => {
+      const { result, unmount } = renderHook(() => usePathwayNavigation());
+
+      // No nav, page or sections to observe: the hook must not build an observer.
+      expect(MockIntersectionObserver.instances).toHaveLength(0);
+      expect(result.current.isNavSticky).toBe(false);
+
+      unmount();
+    });
+
+    describe('deep-link alignment', () => {
+      let scrollIntoView: jest.Mock;
+      let restoreScrollIntoView: () => void;
+
+      beforeEach(() => {
+        ({ scrollIntoView, restore: restoreScrollIntoView } = installScrollIntoViewMock());
       });
 
-      try {
+      afterEach(() => {
+        restoreScrollIntoView();
+      });
+
+      it('honours a cold #credentials deep link, then follows a scroll to About', async () => {
+        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
+        await renderPathwayDetailPage();
+
+        const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
+        const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
+        const about = document.getElementById('about') as HTMLElement;
+        const credentials = document.getElementById('credentials') as HTMLElement;
+        expect(scrollIntoView.mock.instances[0]).toBe(credentials);
+
+        const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
+        jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 143, height: 143 } as DOMRect);
+        setSectionTop(about, -200);
+        setSectionTop(credentials, 143);
+        act(() => {
+          window.dispatchEvent(new Event('scroll'));
+        });
+        fireIntersections(makeEntry(credentials, true));
+
+        expect(window.location.hash).toBe('#credentials');
+        expect(credentialsLink).toHaveAttribute('aria-current', 'location');
+        expect(aboutLink).not.toHaveAttribute('aria-current');
+
+        setSectionTop(about, 143);
+        setSectionTop(credentials, -100);
+        act(() => {
+          window.dispatchEvent(new Event('scroll'));
+        });
+        fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
+
+        expect(window.location.hash).toBe('#about');
+        expect(aboutLink).toHaveAttribute('aria-current', 'location');
+        expect(credentialsLink).not.toHaveAttribute('aria-current');
+      });
+
+      it('keeps a clamped cold #credentials deep link through the first observer, then follows a scroll to About', async () => {
+        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
+        await renderPathwayDetailPage();
+
+        const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
+        const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
+        const about = document.getElementById('about') as HTMLElement;
+        const credentials = document.getElementById('credentials') as HTMLElement;
+
+        // The scroll was attempted, but jsdom applies none: both sections stay
+        // visible, the nav is unpinned and About is nearer the 56px boundary.
+        expect(scrollIntoView.mock.instances[0]).toBe(credentials);
+        setSectionTop(about, 0);
+        setSectionTop(credentials, 500);
+        fireIntersections(makeEntry(about, true), makeEntry(credentials, true));
+
+        expect(window.location.hash).toBe('#credentials');
+        expect(credentialsLink).toHaveAttribute('aria-current', 'location');
+        expect(aboutLink).not.toHaveAttribute('aria-current');
+
+        setSectionTop(about, 56);
+        setSectionTop(credentials, -100);
+        act(() => {
+          window.dispatchEvent(new Event('scroll'));
+        });
+        fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
+
+        expect(window.location.hash).toBe('#about');
+        expect(aboutLink).toHaveAttribute('aria-current', 'location');
+        expect(credentialsLink).not.toHaveAttribute('aria-current');
+      });
+
+      it('keeps a cold #credentials deep link when a rebuild precedes the first delivery', async () => {
+        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
+        await renderPathwayDetailPage();
+        const replaceState = jest.spyOn(window.history, 'replaceState');
+        const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
+        const about = document.getElementById('about') as HTMLElement;
+        const credentials = document.getElementById('credentials') as HTMLElement;
+
+        // Mounting has no layout, so nothing is pinned and the deep link is aligned by
+        // the first observer's build. That pass consumes the alignment request.
+        expect(scrollIntoView.mock.instances).toEqual([credentials]);
+
+        // The summary mounts and grows the pinned bar, rebuilding the observer before
+        // either instance delivered a single entry.
+        jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ top: -1, bottom: 148, height: 148 } as DOMRect);
+        act(() => {
+          window.dispatchEvent(new Event('scroll'));
+        });
+        expect(MockIntersectionObserver.instances).toHaveLength(2);
+        expect(MockIntersectionObserver.instances[0].disconnect).toHaveBeenCalled();
+
+        // Clamped scroll: the address still names Credentials while About sits nearest
+        // the 148px boundary. The rebuilt observer's first delivery must not rewrite it.
+        setSectionTop(about, 148);
+        setSectionTop(credentials, 1200);
+        fireIntersections(makeEntry(about, true), makeEntry(credentials, true));
+
+        expect(replaceState).not.toHaveBeenCalled();
+        expect(window.location.hash).toBe('#credentials');
+        expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
+          .toHaveAttribute('aria-current', 'location');
+        expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
+          .not.toHaveAttribute('aria-current');
+
+        // The protection covers one delivery only: the next scroll to About still syncs.
+        fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
+
+        expect(window.location.hash).toBe('#about');
+        expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
+          .toHaveAttribute('aria-current', 'location');
+      });
+
+      it('ignores a missing deep-link target when only some sections are rendered', () => {
         window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
         const fixture = rtlRender(
           <div className="pathway-detail-page">
@@ -1188,46 +1148,20 @@ describe('PathwayDetailPage', () => {
         } finally {
           fixture.unmount();
         }
-      } finally {
-        if (originalScrollIntoView) {
-          Object.defineProperty(Element.prototype, 'scrollIntoView', originalScrollIntoView);
-        } else {
-          Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-        }
-      }
-    });
-
-    it('does nothing when the page layout is absent', () => {
-      const { result, unmount } = renderHook(() => usePathwayNavigation());
-
-      // No nav, page or sections to observe: the hook must not build an observer.
-      expect(MockIntersectionObserver.instances).toHaveLength(0);
-      expect(result.current.isNavSticky).toBe(false);
-
-      unmount();
-    });
-
-    it('re-aligns a cold deep link after the pinned summary grows the nav', async () => {
-      const scrollIntoView = jest.fn();
-      const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-      Object.defineProperty(Element.prototype, 'scrollIntoView', {
-        configurable: true,
-        writable: true,
-        value: scrollIntoView,
       });
 
-      const originalGetBoundingClientRect = Element.prototype.getBoundingClientRect;
-      const rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-        if (!this.classList?.contains('pathway-detail-nav')) {
-          return originalGetBoundingClientRect.call(this);
-        }
-        const summaryMounted = document.querySelector('.pathway-detail-nav-summary') !== null;
-        return summaryMounted
-          ? ({ top: -1, bottom: 148, height: 148 } as DOMRect)
-          : ({ top: 0, bottom: 56, height: 56 } as DOMRect);
-      });
+      it('re-aligns a cold deep link after the pinned summary grows the nav', async () => {
+        const originalGetBoundingClientRect = Element.prototype.getBoundingClientRect;
+        jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+          if (!this.classList?.contains('pathway-detail-nav')) {
+            return originalGetBoundingClientRect.call(this);
+          }
+          const summaryMounted = document.querySelector('.pathway-detail-nav-summary') !== null;
+          return summaryMounted
+            ? ({ top: -1, bottom: 148, height: 148 } as DOMRect)
+            : ({ top: 0, bottom: 56, height: 56 } as DOMRect);
+        });
 
-      try {
         window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
         await renderPathwayDetailPage();
 
@@ -1235,13 +1169,13 @@ describe('PathwayDetailPage', () => {
         // The summary mounts in a commit whose effects re-measure the nav, so the second
         // alignment lands after the loaded view: wait for that pass, then assert the height
         // it aligned at. Waiting for an unchanged count would hide a lost re-alignment.
+        const credentials = document.getElementById('credentials') as HTMLElement;
         await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
 
         const page = document.querySelector('.pathway-detail-page') as HTMLElement;
         expect(document.querySelector('.pathway-detail-nav-summary')).toBeInTheDocument();
         expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe('148px');
-        expect(scrollIntoView.mock.instances.map((element) => (element as HTMLElement).id))
-          .toEqual(['credentials', 'credentials']);
+        expect(scrollIntoView.mock.instances).toEqual([credentials, credentials]);
         scrollIntoView.mock.calls.forEach(([options]) => {
           expect(options).toEqual({ block: 'start', behavior: 'instant' });
         });
@@ -1251,14 +1185,7 @@ describe('PathwayDetailPage', () => {
           window.dispatchEvent(new Event('resize'));
         });
         expect(scrollIntoView).toHaveBeenCalledTimes(2);
-      } finally {
-        rectSpy.mockRestore();
-        if (originalScrollIntoView) {
-          Object.defineProperty(Element.prototype, 'scrollIntoView', originalScrollIntoView);
-        } else {
-          Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-        }
-      }
+      });
     });
   });
 
@@ -1449,7 +1376,6 @@ describe('PathwayDetailPage', () => {
     expect(within(credentialsB).getByText(lastVisibleCredential)).toBeInTheDocument();
     expect(within(credentialsB).queryByText(firstHiddenCredential)).not.toBeInTheDocument();
 
-    // Both controls are back to their collapsed label, one per list.
     expect(within(aboutB).getByRole('button', { name: messages.seeMoreBtn.defaultMessage })).toBeInTheDocument();
     expect(within(credentialsB).getByRole('button', { name: messages.seeMoreBtn.defaultMessage })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: messages.seeLessBtn.defaultMessage })).not.toBeInTheDocument();

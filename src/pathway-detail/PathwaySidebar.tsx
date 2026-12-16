@@ -46,7 +46,7 @@ export const PathwaySidebar = ({ pathway }: PathwaySidebarProps) => {
     emailSubject: intl.formatMessage(messages.shareEmailSubject, { pathwayName: pathway.name }),
     emailBody: url => intl.formatMessage(messages.shareEmailBody, { pathwayName: pathway.name, url }),
   };
-  const { links: socialLinks } = getShareLinks(socialCopy, CURRENT_PAGE_SHARE_TARGET);
+  const socialLinks = getShareLinks(socialCopy, CURRENT_PAGE_SHARE_TARGET);
 
   return (
     <aside aria-label={intl.formatMessage(messages.factsAriaLabel)}>

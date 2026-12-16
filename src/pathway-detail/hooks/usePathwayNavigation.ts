@@ -174,8 +174,6 @@ export const usePathwayNavigation = (): PathwayNavigation => {
         // Keep the current section active while none intersect (e.g. the page
         // footer) rather than flickering the active link off.
         if (nearestId) {
-          // Address first, then the hash state: the render reads the new address
-          // and refreshes share destinations even when the section is unchanged.
           replaceHash(nearestId);
           setActiveHash(`#${nearestId}`);
         }
@@ -222,10 +220,8 @@ export const usePathwayNavigation = (): PathwayNavigation => {
   }, []);
 
   // A tab click is real fragment navigation: assign the hash before the state
-  // update so the render that activates the tab also builds share destinations
-  // from the new address. The assignment pushes the history entry and scrolls
-  // the section into view like the anchor, whose default then finds that
-  // address unchanged.
+  // update so the render reads it, and let the anchor's default find the address
+  // unchanged.
   const selectSection = (sectionId: string) => {
     const hash = `#${sectionId}`;
     if (window.location.hash !== hash) {
