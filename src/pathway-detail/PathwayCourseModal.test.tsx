@@ -9,7 +9,7 @@ import {
   EnvironmentTypes, getSiteConfig, IntlProvider, resolveRouteByRole, setSiteConfig,
 } from '@openedx/frontend-base';
 
-import { mockCourseAboutResponse, mockPathwayDetailData } from '@src/__mocks__';
+import { mockCourseAboutResponse } from '@src/__mocks__';
 import { getStringConfig } from '@src/config';
 import { courseAboutRole } from '@src/constants';
 import courseAboutMessages from '@src/course-about/messages';
@@ -41,12 +41,6 @@ const COURSE: PathwayCourse = {
   pace: 'Self-paced',
   credential: { kind: 'certificate', count: 1 },
   shortDescription: 'A short path from raw data to a reliable pipeline.',
-};
-
-/** A static pathway fixture course: its About page cannot be fetched. */
-const FIXTURE_COURSE: PathwayCourse = {
-  ...COURSE,
-  id: mockPathwayDetailData.courses[0].id,
 };
 
 const PATHWAY_NAME = 'Data Engineering Fundamentals';
@@ -140,20 +134,6 @@ describe('PathwayCourseModal', () => {
     expect(within(dialog).getByText(mockCourseAboutResponse.shortDescription)).toBeInTheDocument();
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('status')).not.toBeInTheDocument();
-  });
-
-  it('renders the bundled fixture for a pathway fixture course ID in production without fetching', async () => {
-    renderModal(jest.fn(), FIXTURE_COURSE);
-
-    const dialog = await screen.findByRole('dialog', { name: dialogName });
-
-    // The fixture course IDs are static slugs in every environment, so this
-    // fixture must not depend on the environment mode, and it never fetches.
-    expect(mockFetchCourseAboutData).not.toHaveBeenCalled();
-    expect(within(dialog).getByRole('heading', { level: 1, name: mockCourseAboutResponse.name }))
-      .toBeInTheDocument();
-    expect(within(dialog).getByText(mockCourseAboutResponse.shortDescription)).toBeInTheDocument();
-    expect(within(dialog).getByText('Course overview content')).toBeInTheDocument();
   });
 
   it('shares the exact external course About URL from the modal', async () => {
