@@ -1,4 +1,3 @@
-import type { SyntheticEvent } from 'react';
 import { getSiteConfig } from '@openedx/frontend-base';
 
 import placeholderImage from '@src/assets/images/placeholder-image.svg';
@@ -28,21 +27,16 @@ describe('course-image', () => {
   });
 
   describe('onImageLoadError', () => {
-    const errorEvent = (image: HTMLImageElement) => ({
-      currentTarget: image,
-    } as unknown as SyntheticEvent<HTMLImageElement>);
-
     it('shows the placeholder once and does not retry on repeated errors', () => {
       const image = document.createElement('img');
       image.src = 'http://example.com/broken.jpg';
+      const event = { currentTarget: image };
       const setSrc = jest.spyOn(HTMLImageElement.prototype, 'src', 'set');
 
-      onImageLoadError(errorEvent(image));
-      onImageLoadError(errorEvent(image));
-      onImageLoadError(errorEvent(image));
+      onImageLoadError(event);
+      onImageLoadError(event);
+      onImageLoadError(event);
 
-      // The browser resolves `img.src`, so the guard compares resolved values:
-      // after the swap the src ends with the placeholder path, which stops the loop.
       expect(setSrc).toHaveBeenCalledTimes(1);
       expect(image.src.endsWith(placeholderImage)).toBe(true);
       setSrc.mockRestore();
@@ -51,9 +45,10 @@ describe('course-image', () => {
     it('leaves an image that already shows the placeholder untouched', () => {
       const image = document.createElement('img');
       image.src = placeholderImage;
+      const event = { currentTarget: image };
       const setSrc = jest.spyOn(HTMLImageElement.prototype, 'src', 'set');
 
-      onImageLoadError(errorEvent(image));
+      onImageLoadError(event);
 
       expect(setSrc).not.toHaveBeenCalled();
       setSrc.mockRestore();

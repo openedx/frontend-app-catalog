@@ -13,12 +13,7 @@ import { GRID_LAYOUT } from './layout';
 interface CourseAboutBodyProps {
   courseAboutData: CourseAboutData;
   hideActions?: boolean;
-  /**
-   * Social share target for the sidebar. Omitted shares the current page
-   * (standalone page default); a valid URL shares that page; null, an empty
-   * string or an unusable value hides the social controls, e.g. when the
-   * caller cannot resolve a public course URL.
-   */
+  /** Omit to share the current page; null or unusable hides the social controls. */
   shareUrl?: string | null;
 }
 

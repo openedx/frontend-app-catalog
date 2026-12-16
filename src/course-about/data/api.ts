@@ -8,7 +8,7 @@ import { getChangeEnrollmentUrl, getCourseAboutDataUrl } from './urls';
  * Fetches course about data from the API.
  * @async
  */
-export const fetchCourseAboutData = async (courseId: string): Promise<CourseAboutData> => {
+export const fetchCourseAboutData = async (courseId: string): Promise<CourseAboutData | null> => {
   const { data } = await getAuthenticatedHttpClient().get(getCourseAboutDataUrl(courseId));
   return camelCaseObject(data);
 };
