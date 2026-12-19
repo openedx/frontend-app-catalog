@@ -7,7 +7,6 @@ import { getStringConfig } from '@src/config';
 import type { CourseAboutData } from '@src/course-about/types';
 import { CURRENT_PAGE_SHARE_TARGET, getShareLinks, type ShareTarget } from '@src/generic/share-links';
 import CourseAboutSidebarSocialSlot from '@src/slots/CourseAboutSidebarSocialSlot';
-
 import messages from './messages';
 
 const SidebarSocial = ({
@@ -51,7 +50,7 @@ const SidebarSocial = ({
       )}
     >
       <header>
-        <CourseAboutSidebarSocialSlot socialLinks={links} shareTarget={shareTarget} />
+        <CourseAboutSidebarSocialSlot socialLinks={links} />
         <Card.Divider />
       </header>
     </OverlayTrigger>

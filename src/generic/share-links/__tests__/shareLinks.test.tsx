@@ -38,7 +38,6 @@ describe('share-links', () => {
   describe('getShareLinks', () => {
     it('builds the three links in canonical order with stable ids and icons', () => {
       const copy = makeCopy();
-
       const links = getShareLinks(copy, { kind: 'current-page' });
 
       expect(links.map((link) => link.id)).toEqual(['twitter', 'facebook', 'email']);
@@ -48,12 +47,11 @@ describe('share-links', () => {
       ]);
     });
 
-    it('encodes each interpolated value exactly once', () => {
+    it('encodes each interpolated value exactly once from the same resolved url', () => {
       const href = 'https://example.com/courses/1/about?a=1&b=2';
       const copy = makeCopy({ emailSubject: 'Subject & more' });
 
-      const links = getShareLinks(copy, { kind: 'url', href });
-      const [twitter, facebook, email] = links;
+      const [twitter, facebook, email] = getShareLinks(copy, { kind: 'url', href });
 
       expect(twitter.destination).toBe(
         `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Look at this course ${href} now!`)}`,
@@ -70,20 +68,8 @@ describe('share-links', () => {
       expect(new URL(facebook.destination).searchParams.get('u')).toBe(href);
       expect(new URL(email.destination).searchParams.get('subject')).toBe('Subject & more');
       expect(new URL(email.destination).searchParams.get('body')).toBe(`I enrolled, see ${href}`);
-    });
-
-    it('builds every destination from the same resolved url', () => {
-      const href = 'https://example.com/courses/1/about';
-      const copy = makeCopy();
-
-      const links = getShareLinks(copy, { kind: 'url', href });
-      const [twitter, facebook, email] = links;
-
       expect(copy.twitterText).toHaveBeenCalledWith(href);
       expect(copy.emailBody).toHaveBeenCalledWith(href);
-      expect(new URL(twitter.destination).searchParams.get('text')).toBe(`Look at this course ${href} now!`);
-      expect(new URL(facebook.destination).searchParams.get('u')).toBe(href);
-      expect(new URL(email.destination).searchParams.get('body')).toBe(`I enrolled, see ${href}`);
     });
 
     it('reads the current page fresh on every call, including the hash', () => {
@@ -96,11 +82,10 @@ describe('share-links', () => {
 
       window.history.replaceState(null, '', '/catalog/courses/course-1/about#credentials');
       const second = getShareLinks(copy, { kind: 'current-page' });
-      const secondHref = facebookHref(second);
 
-      expect(secondHref).toBe(window.location.href);
-      expect(secondHref).toContain('#credentials');
-      expect(secondHref).not.toBe(facebookHref(first));
+      expect(facebookHref(second)).toBe(window.location.href);
+      expect(facebookHref(second)).toContain('#credentials');
+      expect(facebookHref(second)).not.toBe(facebookHref(first));
       expect(new URL(second[0].destination).searchParams.get('text')).toContain('#credentials');
     });
 
@@ -112,49 +97,40 @@ describe('share-links', () => {
       expect(copy.emailBody).not.toHaveBeenCalled();
     });
 
-    it('hides a hand-built union href that is not an absolute http(s) URL', () => {
+    it.each([
+      'javascript:alert(1)',
+      'data:text/html,<b>x</b>',
+      'ftp://example.com/x',
+      'http://[bad',
+      '/catalog/courses/1/about',
+    ])('hides a hand-built union href that is not an absolute http(s) URL: %s', (href) => {
       const copy = makeCopy();
-      const unusable = [
-        'javascript:alert(1)',
-        'data:text/html,<b>x</b>',
-        'ftp://example.com/x',
-        'http://[bad',
-        '/catalog/courses/1/about',
-      ];
 
-      unusable.forEach((href) => {
-        expect(getShareLinks(copy, { kind: 'url', href })).toEqual([]);
-      });
-
-      // Validation happens before any copy is composed.
+      expect(getShareLinks(copy, { kind: 'url', href })).toEqual([]);
       expect(copy.twitterText).not.toHaveBeenCalled();
       expect(copy.emailBody).not.toHaveBeenCalled();
     });
 
-    it('hides sharing when the live location is not http(s)', () => {
+    it('hides sharing when the live location is not http(s) or absent', () => {
       const copy = makeCopy();
-      const descriptor = Object.getOwnPropertyDescriptor(window, 'location');
-      Object.defineProperty(window, 'location', { value: { href: 'ftp://example.com/x' }, configurable: true });
+      const locationDescriptor = Object.getOwnPropertyDescriptor(window, 'location');
+      const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
 
+      Object.defineProperty(window, 'location', { value: { href: 'ftp://example.com/x' }, configurable: true });
       try {
         expect(getShareLinks(copy, { kind: 'current-page' })).toEqual([]);
       } finally {
-        if (descriptor) {
-          Object.defineProperty(window, 'location', descriptor);
+        if (locationDescriptor) {
+          Object.defineProperty(window, 'location', locationDescriptor);
         }
       }
-    });
 
-    it('hides sharing when there is no location', () => {
-      const copy = makeCopy();
-      const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
       Object.defineProperty(globalThis, 'window', { value: undefined, configurable: true });
-
       try {
         expect(getShareLinks(copy, { kind: 'current-page' })).toEqual([]);
       } finally {
-        if (descriptor) {
-          Object.defineProperty(globalThis, 'window', descriptor);
+        if (windowDescriptor) {
+          Object.defineProperty(globalThis, 'window', windowDescriptor);
         }
       }
     });
@@ -166,33 +142,15 @@ describe('share-links', () => {
       expect(resolveShareTarget(undefined)).toEqual({ kind: 'current-page' });
     });
 
-    it('accepts an absolute http(s) URL', () => {
+    it('accepts absolute http(s) URLs, including external ones', () => {
       expect(resolveShareTarget('https://example.com/courses/1/about'))
         .toEqual({ kind: 'url', href: 'https://example.com/courses/1/about' });
-    });
-
-    it('keeps a fully-qualified external http(s) URL', () => {
       expect(resolveShareTarget('https://other.example/courses/1'))
         .toEqual({ kind: 'url', href: 'https://other.example/courses/1' });
     });
 
-    it('resolves a site-root-relative path against the site base URL', () => {
-      expect(resolveShareTarget('/catalog/courses/1/about')).toEqual({
-        kind: 'url',
-        href: new URL('/catalog/courses/1/about', getSiteConfig().baseUrl).href,
-      });
-    });
-
-    it.each([
-      ['a backslash host', '/\\evil.com/course'],
-      ['a tab-folded host', '/\t/evil.com'],
-      ['a newline-folded host', '/\n/evil.com'],
-    ])('hides a relative path that folds into another host (%s)', (_label, value) => {
-      expect(resolveShareTarget(value)).toEqual({ kind: 'hidden' });
-    });
-
-    it('resolves root, dot and parent relative paths on the site', () => {
-      ['/', './courses/1', '../courses/1'].forEach((value) => {
+    it('resolves site-relative paths against the site base URL', () => {
+      ['/catalog/courses/1/about', '/', './courses/1', '../courses/1'].forEach((value) => {
         expect(resolveShareTarget(value)).toEqual({
           kind: 'url',
           href: new URL(value, getSiteConfig().baseUrl).href,
@@ -207,14 +165,19 @@ describe('share-links', () => {
       });
     });
 
-    it('hides a site-relative path whose base URL is not http(s)', () => {
-      setSiteConfig({ ...realSiteConfig, baseUrl: 'ftp://files.example.com' });
-
-      expect(resolveShareTarget('/catalog/courses/1/about')).toEqual({ kind: 'hidden' });
+    it.each([
+      ['a backslash host', '/\\evil.com/course'],
+      ['a tab-folded host', '/\t/evil.com'],
+      ['a newline-folded host', '/\n/evil.com'],
+    ])('hides a relative path that folds into another host (%s)', (_label, value) => {
+      expect(resolveShareTarget(value)).toEqual({ kind: 'hidden' });
     });
 
-    it('hides a site-relative path the base URL cannot resolve', () => {
-      setSiteConfig({ ...realSiteConfig, baseUrl: '' });
+    it.each([
+      ['a non-http base URL', 'ftp://files.example.com'],
+      ['an empty base URL', ''],
+    ])('hides a site-relative path when the base URL is %s', (_label, baseUrl) => {
+      setSiteConfig({ ...realSiteConfig, baseUrl });
 
       expect(resolveShareTarget('/catalog/courses/1/about')).toEqual({ kind: 'hidden' });
     });
@@ -248,17 +211,15 @@ describe('share-links', () => {
       expect(within(anchors[0]).getByText(copy.twitterLabel)).toBeInTheDocument();
       expect(within(anchors[1]).getByText(copy.facebookLabel)).toBeInTheDocument();
       expect(within(anchors[2]).getByText(copy.emailLabel)).toBeInTheDocument();
-      expect(anchors[0]).toHaveAttribute('href', links[0].destination);
-      expect(anchors[1]).toHaveAttribute('href', links[1].destination);
-      expect(anchors[2]).toHaveAttribute('href', links[2].destination);
+      anchors.forEach((anchor, index) => {
+        expect(anchor).toHaveAttribute('href', links[index].destination);
+      });
     });
 
     it('renders nothing when there is nothing to share', () => {
       const links = getShareLinks(makeCopy(), { kind: 'hidden' });
 
-      const { container } = render(
-        <IntlProvider locale="en"><ShareLinks links={links} /></IntlProvider>,
-      );
+      const { container } = renderLinks(links);
 
       expect(container).toBeEmptyDOMElement();
     });

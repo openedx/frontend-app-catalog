@@ -8,12 +8,10 @@ import {
 } from '@openedx/frontend-base';
 
 import messages from '@src/course-about/course-sidebar/sidebar-social/messages';
-import { ShareLinks, type ShareLink, type ShareTarget } from '@src/generic/share-links';
+import { ShareLinks, type ShareLink } from '@src/generic/share-links';
 
 export interface CourseAboutSidebarSocialSlotProps {
   socialLinks: ShareLink[];
-  /** Share policy for this render, forwarded so customizers can honour it. */
-  shareTarget?: ShareTarget;
 }
 
 const SocialStackLayout = () => {
@@ -42,15 +40,11 @@ const DefaultSocialLinksWidget = () => {
   return <ShareLinks links={resolved} />;
 };
 
-const CourseAboutSidebarSocialSlot = ({
-  socialLinks,
-  shareTarget,
-}: CourseAboutSidebarSocialSlotProps) => (
+const CourseAboutSidebarSocialSlot = ({ socialLinks }: CourseAboutSidebarSocialSlotProps) => (
   <Slot
     id="org.openedx.frontend.slot.catalog.courseAboutSidebarSocial.v1"
     layout={SocialStackLayout}
     socialLinks={socialLinks}
-    shareTarget={shareTarget}
   >
     <DefaultSocialLinksWidget />
   </Slot>

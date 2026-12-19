@@ -5,7 +5,6 @@
 ### Slot Props
 
 * `socialLinks: ShareLink[]` — the default set of social sharing links to render.
-* `shareTarget?: ShareTarget` — where sharing points for this render: `{ kind: 'current-page' }` shares the current URL, `{ kind: 'url', href }` shares an explicit page, and `{ kind: 'hidden' }` means no target is available so sharing is not offered.
 
 ### Widget Options
 
@@ -23,8 +22,6 @@ interface ShareLink {
   screenReaderText: string;
 }
 ```
-
-`shareTarget` is the `ShareTarget` union exported from `@openedx/frontend-app-catalog` as well.
 
 ## Description
 
