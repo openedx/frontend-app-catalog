@@ -29,29 +29,22 @@ const CourseAboutBody = ({
   return (
     <Layout {...GRID_LAYOUT}>
       <Layout.Element>
-        {isSmallScreen ? (
-          <Stack gap={4}>
+        <Stack gap={4}>
+          {isSmallScreen && (
             <Layout.Element className="course-media-wrapper text-center">
               <CourseAboutCourseMediaSlot courseAboutData={courseAboutData} />
             </Layout.Element>
-            <CourseAboutIntroSlot courseAboutData={courseAboutData} hideActions={hideActions} />
-            <CourseAboutOverviewSlot
-              overviewData={courseAboutData.overview}
-              courseId={courseId}
-              hideActions={hideActions}
-            />
+          )}
+          <CourseAboutIntroSlot courseAboutData={courseAboutData} hideActions={hideActions} />
+          <CourseAboutOverviewSlot
+            overviewData={courseAboutData.overview}
+            courseId={courseId}
+            hideActions={hideActions}
+          />
+          {isSmallScreen && (
             <CourseAboutSidebarSlot courseAboutData={courseAboutData} shareTarget={shareTarget} />
-          </Stack>
-        ) : (
-          <Stack gap={4}>
-            <CourseAboutIntroSlot courseAboutData={courseAboutData} hideActions={hideActions} />
-            <CourseAboutOverviewSlot
-              overviewData={courseAboutData.overview}
-              courseId={courseId}
-              hideActions={hideActions}
-            />
-          </Stack>
-        )}
+          )}
+        </Stack>
       </Layout.Element>
       <Layout.Element>
         {!isSmallScreen && (

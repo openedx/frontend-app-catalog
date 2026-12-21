@@ -132,14 +132,6 @@ describe('share-links', () => {
     });
 
     it.each([
-      ['a backslash host', '/\\evil.com/course'],
-      ['a tab-folded host', '/\t/evil.com'],
-      ['a newline-folded host', '/\n/evil.com'],
-    ])('hides a relative path that folds into another host (%s)', (_label, value) => {
-      expect(resolveShareTarget(value)).toEqual({ kind: 'hidden' });
-    });
-
-    it.each([
       ['a non-http base URL', 'ftp://files.example.com'],
       ['an empty base URL', ''],
     ])('hides a site-relative path when the base URL is %s', (_label, baseUrl) => {
@@ -149,6 +141,9 @@ describe('share-links', () => {
     });
 
     it.each([
+      ['a backslash host', '/\\evil.com/course'],
+      ['a tab-folded host', '/\t/evil.com'],
+      ['a newline-folded host', '/\n/evil.com'],
       ['null', null],
       ['an empty string', ''],
       ['blank text', '   '],

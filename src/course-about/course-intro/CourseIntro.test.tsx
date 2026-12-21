@@ -90,7 +90,6 @@ describe('CourseIntro', () => {
 
   describe('hideActions', () => {
     it('keeps course information and omits actions, footer, and action hooks', () => {
-      (getAuthenticatedUser as jest.Mock).mockReturnValue({ username: 'testuser' });
       const enrolledCourseData = {
         ...mockCourseAboutResponse,
         showCoursewareLink: true,

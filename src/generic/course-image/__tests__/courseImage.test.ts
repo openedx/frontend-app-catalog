@@ -6,23 +6,15 @@ import { onImageLoadError, resolveImageUrl } from '..';
 
 describe('course-image', () => {
   describe('resolveImageUrl', () => {
-    it('falls back to the placeholder when there is no path', () => {
-      expect(resolveImageUrl(undefined)).toBe(placeholderImage);
-      expect(resolveImageUrl(null)).toBe(placeholderImage);
-      expect(resolveImageUrl('')).toBe(placeholderImage);
-    });
-
-    it('prefixes the LMS base URL for a site-relative path', () => {
-      const imagePath = '/asset/course.jpg';
-
-      expect(resolveImageUrl(imagePath)).toBe(`${getSiteConfig().lmsBaseUrl}${imagePath}`);
-    });
-
-    it('leaves an already-absolute URL unchanged', () => {
-      const absoluteUrl = 'https://cdn.example.com/course.jpg';
-
-      expect(resolveImageUrl(absoluteUrl)).toBe(absoluteUrl);
-      expect(resolveImageUrl('http://cdn.example.com/course.jpg')).toBe('http://cdn.example.com/course.jpg');
+    it.each([
+      [undefined, placeholderImage],
+      [null, placeholderImage],
+      ['', placeholderImage],
+      ['/asset/course.jpg', `${getSiteConfig().lmsBaseUrl}/asset/course.jpg`],
+      ['https://cdn.example.com/course.jpg', 'https://cdn.example.com/course.jpg'],
+      ['http://cdn.example.com/course.jpg', 'http://cdn.example.com/course.jpg'],
+    ])('resolves %p to the expected URL', (path, expected) => {
+      expect(resolveImageUrl(path)).toBe(expected);
     });
   });
 
@@ -34,22 +26,17 @@ describe('course-image', () => {
     it('shows the placeholder once and leaves an existing placeholder untouched', () => {
       const brokenImage = document.createElement('img');
       brokenImage.src = 'http://example.com/broken.jpg';
-      const placeholderImageElement = document.createElement('img');
-      placeholderImageElement.src = placeholderImage;
+      const existingPlaceholder = document.createElement('img');
+      existingPlaceholder.src = placeholderImage;
       const setSrc = jest.spyOn(HTMLImageElement.prototype, 'src', 'set');
-      const brokenEvent = { currentTarget: brokenImage };
 
-      onImageLoadError(brokenEvent);
-      onImageLoadError(brokenEvent);
-      onImageLoadError(brokenEvent);
+      onImageLoadError({ currentTarget: brokenImage });
+      onImageLoadError({ currentTarget: brokenImage });
+      onImageLoadError({ currentTarget: brokenImage });
+      onImageLoadError({ currentTarget: existingPlaceholder });
 
       expect(setSrc).toHaveBeenCalledTimes(1);
       expect(brokenImage.src.endsWith(placeholderImage)).toBe(true);
-
-      setSrc.mockClear();
-      onImageLoadError({ currentTarget: placeholderImageElement });
-
-      expect(setSrc).not.toHaveBeenCalled();
     });
   });
 });

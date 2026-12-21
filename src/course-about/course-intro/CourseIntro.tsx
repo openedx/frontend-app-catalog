@@ -13,20 +13,12 @@ const CourseIntroActions = ({ courseAboutData }: { courseAboutData: CourseAboutD
   const authenticatedUser = getAuthenticatedUser();
   const { id: courseId, ecommerceCheckoutLink } = courseAboutData;
 
-  const {
-    enrollmentError,
-    isEnrollmentPending,
-    handleChangeEnrollment,
-    handleEcommerceCheckout,
-  } = useEnrollmentActions({ courseId, ecommerceCheckoutLink });
+  const enrollmentActions = useEnrollmentActions({ courseId, ecommerceCheckoutLink });
 
   const { renderStatusContent } = useEnrollmentStatus({
     courseAboutData,
-    enrollmentError,
     authenticatedUser,
-    isEnrollmentPending,
-    handleChangeEnrollment,
-    handleEcommerceCheckout,
+    ...enrollmentActions,
   });
 
   return (
