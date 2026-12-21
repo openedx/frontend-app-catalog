@@ -1,3 +1,4 @@
+import { getSiteConfig } from '@openedx/frontend-base';
 import {
   BsFacebook as BsFacebookIcon,
   BsTwitterX as BsTwitterXIcon,
@@ -20,6 +21,45 @@ const toAbsoluteHttpUrl = (value: string): string | null => {
 };
 
 export const CURRENT_PAGE_SHARE_TARGET: ShareTarget = { kind: 'current-page' };
+
+export const resolveShareTarget = (shareUrl?: string | null): ShareTarget => {
+  if (shareUrl === undefined) {
+    return CURRENT_PAGE_SHARE_TARGET;
+  }
+
+  const candidate = shareUrl?.trim() ?? '';
+  // Rejected before anything else: resolved against the site base URL this
+  // would become an absolute URL on another host.
+  if (candidate.startsWith('//')) {
+    return { kind: 'hidden' };
+  }
+
+  if (/^https?:\/\//i.test(candidate)) {
+    const absolute = toAbsoluteHttpUrl(candidate);
+    return absolute ? { kind: 'url', href: absolute } : { kind: 'hidden' };
+  }
+
+  // Only site-relative shapes resolve; free text is not a route.
+  if (!/^(\/|\.\/|\.\.\/)/.test(candidate)) {
+    return { kind: 'hidden' };
+  }
+
+  try {
+    const base = new URL(getSiteConfig().baseUrl);
+    const resolved = new URL(candidate, base);
+    // Path parsing folds "\" into "/", so a relative-looking candidate such as
+    // "/\evil.com" can name another host. Same origin only here; explicit absolute
+    // http(s) URLs are handled above and stay external.
+    if (resolved.origin !== base.origin) {
+      return { kind: 'hidden' };
+    }
+
+    const relative = toAbsoluteHttpUrl(resolved.href);
+    return relative ? { kind: 'url', href: relative } : { kind: 'hidden' };
+  } catch {
+    return { kind: 'hidden' };
+  }
+};
 
 const resolveHref = (target: ShareTarget): string | null => {
   if (target.kind === 'url') {

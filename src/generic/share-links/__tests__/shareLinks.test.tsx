@@ -1,18 +1,20 @@
 import { render, screen, within } from '@testing-library/react';
-import { IntlProvider } from '@openedx/frontend-base';
+import { IntlProvider, getSiteConfig, setSiteConfig } from '@openedx/frontend-base';
 import {
   BsFacebook as BsFacebookIcon,
   BsTwitterX as BsTwitterXIcon,
   Email as EmailIcon,
 } from '@openedx/paragon/icons';
 
-import { ShareLinks, getShareLinks } from '..';
+import { ShareLinks, getShareLinks, resolveShareTarget } from '..';
 import type { ShareCopy, ShareLink } from '..';
 
 // Paragon's link and icon read intl; getShareLinks does not.
 const renderLinks = (links: ShareLink[]) => render(
   <IntlProvider locale="en"><ShareLinks links={links} /></IntlProvider>,
 );
+
+const realSiteConfig = getSiteConfig();
 
 const makeCopy = (): ShareCopy => ({
   twitterLabel: 'Tweet that you enrolled',
@@ -97,5 +99,72 @@ describe('share-links', () => {
         Object.defineProperty(globalThis, 'window', windowDescriptor);
       }
     }
+  });
+
+  describe('resolveShareTarget', () => {
+    afterEach(() => {
+      setSiteConfig(realSiteConfig);
+    });
+
+    it('treats an omitted target as the current page', () => {
+      expect(resolveShareTarget()).toEqual({ kind: 'current-page' });
+      expect(resolveShareTarget(undefined)).toEqual({ kind: 'current-page' });
+    });
+
+    it('accepts absolute http(s) URLs, including external ones', () => {
+      expect(resolveShareTarget('https://example.com/courses/1/about'))
+        .toEqual({ kind: 'url', href: 'https://example.com/courses/1/about' });
+      expect(resolveShareTarget('https://other.example/courses/1'))
+        .toEqual({ kind: 'url', href: 'https://other.example/courses/1' });
+    });
+
+    it('resolves site-relative paths against the site base URL', () => {
+      ['/catalog/courses/1/about', '/', './courses/1', '../courses/1'].forEach((value) => {
+        expect(resolveShareTarget(value)).toEqual({
+          kind: 'url',
+          href: new URL(value, getSiteConfig().baseUrl).href,
+        });
+      });
+    });
+
+    it('drops tab and newline characters from a site path without changing the host', () => {
+      expect(resolveShareTarget('/catalog/courses/1\n/about')).toEqual({
+        kind: 'url',
+        href: new URL('/catalog/courses/1/about', getSiteConfig().baseUrl).href,
+      });
+    });
+
+    it.each([
+      ['a backslash host', '/\\evil.com/course'],
+      ['a tab-folded host', '/\t/evil.com'],
+      ['a newline-folded host', '/\n/evil.com'],
+    ])('hides a relative path that folds into another host (%s)', (_label, value) => {
+      expect(resolveShareTarget(value)).toEqual({ kind: 'hidden' });
+    });
+
+    it.each([
+      ['a non-http base URL', 'ftp://files.example.com'],
+      ['an empty base URL', ''],
+    ])('hides a site-relative path when the base URL is %s', (_label, baseUrl) => {
+      setSiteConfig({ ...realSiteConfig, baseUrl });
+
+      expect(resolveShareTarget('/catalog/courses/1/about')).toEqual({ kind: 'hidden' });
+    });
+
+    it.each([
+      ['null', null],
+      ['an empty string', ''],
+      ['blank text', '   '],
+      ['a bare hash', '#'],
+      ['free text', 'garbage'],
+      ['a javascript URL', 'javascript:alert(1)'],
+      ['a data URL', 'data:text/html,<b>x</b>'],
+      ['a non-http scheme', 'ftp://example.com/x'],
+      ['a malformed absolute URL', 'http://[bad'],
+      ['a protocol-relative URL', '//other.example/courses/1'],
+      ['an absolute URL with an embedded tab', 'https:\t//external.example/x'],
+    ])('hides sharing for %s', (_label, value) => {
+      expect(resolveShareTarget(value)).toEqual({ kind: 'hidden' });
+    });
   });
 });
