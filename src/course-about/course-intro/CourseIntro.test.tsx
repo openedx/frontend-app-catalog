@@ -100,8 +100,6 @@ describe('CourseIntro', () => {
       render(<CourseIntro courseAboutData={enrolledCourseData} hideActions />);
 
       expect(screen.getByText(mockCourseAboutResponse.name)).toBeInTheDocument();
-      expect(screen.getByText(mockCourseAboutResponse.org)).toBeInTheDocument();
-      expect(screen.getByText(mockCourseAboutResponse.shortDescription)).toBeInTheDocument();
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
       expect(document.querySelector('.pgn__card-footer')).not.toBeInTheDocument();

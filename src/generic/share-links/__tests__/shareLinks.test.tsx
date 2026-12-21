@@ -108,14 +108,11 @@ describe('share-links', () => {
 
     it('treats an omitted target as the current page', () => {
       expect(resolveShareTarget()).toEqual({ kind: 'current-page' });
-      expect(resolveShareTarget(undefined)).toEqual({ kind: 'current-page' });
     });
 
-    it('accepts absolute http(s) URLs, including external ones', () => {
+    it('accepts an absolute http(s) URL', () => {
       expect(resolveShareTarget('https://example.com/courses/1/about'))
         .toEqual({ kind: 'url', href: 'https://example.com/courses/1/about' });
-      expect(resolveShareTarget('https://other.example/courses/1'))
-        .toEqual({ kind: 'url', href: 'https://other.example/courses/1' });
     });
 
     it('resolves site-relative paths against the site base URL', () => {

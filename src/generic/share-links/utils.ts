@@ -27,7 +27,7 @@ export const resolveShareTarget = (shareUrl?: string | null): ShareTarget => {
     return CURRENT_PAGE_SHARE_TARGET;
   }
 
-  const candidate = shareUrl?.trim() ?? '';
+  const candidate = (shareUrl ?? '').trim();
   // Reject protocol-relative URLs like //example.com/course: they specify a host,
   // not a path on this site.
   if (candidate.startsWith('//')) {

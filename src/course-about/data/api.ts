@@ -1,5 +1,4 @@
-import { camelCaseObject } from '@openedx/frontend-base';
-import { getAuthenticatedHttpClient } from '@openedx/frontend-base';
+import { camelCaseObject, getAuthenticatedHttpClient } from '@openedx/frontend-base';
 
 import type { CourseAboutData } from '../types';
 import { getChangeEnrollmentUrl, getCourseAboutDataUrl } from './urls';

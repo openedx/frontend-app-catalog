@@ -11,7 +11,7 @@ import { processOverviewContent } from './utils';
 
 export const CourseOverview = ({ overviewData, courseId, hideActions = false }: CourseOverviewProps) => {
   const intl = useIntl();
-  const isGlobalStaff = !hideActions && (getAuthenticatedUser()?.administrator || false);
+  const isGlobalStaff = !hideActions && !!getAuthenticatedUser()?.administrator;
   const isExtraSmall = useMediaQuery({ maxWidth: breakpoints.extraSmall.maxWidth });
 
   const processedOverviewData = processOverviewContent(overviewData);

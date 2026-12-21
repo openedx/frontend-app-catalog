@@ -65,11 +65,11 @@ describe('CourseAboutSidebarSlot', () => {
 
     const { unmount } = renderSlot(shareTarget);
     expect(screen.getByTestId('probe')).toBeInTheDocument();
-    expect(received[received.length - 1]?.shareTarget).toEqual(shareTarget);
+    expect(received[received.length - 1].shareTarget).toEqual(shareTarget);
     unmount();
 
     renderSlot();
-    expect(received[received.length - 1]?.shareTarget).toEqual({ kind: 'current-page' });
+    expect(received[received.length - 1].shareTarget).toEqual({ kind: 'current-page' });
   });
 
   it('hides the default controls for a hidden policy and uses an explicit target otherwise', () => {

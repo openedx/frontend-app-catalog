@@ -9,10 +9,6 @@ import { SIDEBAR_DETAIL_KEYS } from './constants';
 import type { CourseAboutData } from '../../types';
 import messages from './messages';
 
-/**
- * Generates an array of sidebar detail objects for course information display.
- * Each detail object contains metadata about a specific course attribute.
-*/
 export const getSidebarDetails = (
   intl: IntlShape,
   courseAboutData: CourseAboutData,
@@ -54,7 +50,7 @@ export const getSidebarDetails = (
       icon: InfoIcon,
       label: intl.formatMessage(messages.requirements),
       value: courseAboutData.requirements,
-      show: !!courseAboutData?.requirements,
+      show: !!courseAboutData.requirements,
     },
   ];
 };

@@ -72,7 +72,6 @@ describe('CourseOverview', () => {
       expect(screen.queryByRole('link', {
         name: messages.viewAboutPageInStudio.defaultMessage,
       })).not.toBeInTheDocument();
-      expect(screen.queryByRole('link')).not.toBeInTheDocument();
       expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
     });
   });

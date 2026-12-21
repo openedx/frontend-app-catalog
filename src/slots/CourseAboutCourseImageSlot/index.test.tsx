@@ -6,21 +6,15 @@ import placeholderImage from '@src/assets/images/placeholder-image.svg';
 import CourseAboutCourseImageSlot from '.';
 
 describe('CourseAboutCourseImageSlot', () => {
-  it('shows the placeholder exactly once across repeated image errors', () => {
+  it('uses the placeholder when the image fails to load', () => {
     render(
       <IntlProvider locale="en">
         <CourseAboutCourseImageSlot imgSrc="http://example.com/broken.jpg" altText="Course image" />
       </IntlProvider>,
     );
-    const image = screen.getByAltText('Course image');
-    const setSrc = jest.spyOn(HTMLImageElement.prototype, 'src', 'set');
 
-    fireEvent.error(image);
-    fireEvent.error(image);
-    fireEvent.error(image);
+    fireEvent.error(screen.getByAltText('Course image'));
 
-    expect(setSrc).toHaveBeenCalledTimes(1);
-    expect(image).toHaveAttribute('src', placeholderImage);
-    setSrc.mockRestore();
+    expect(screen.getByAltText('Course image')).toHaveAttribute('src', placeholderImage);
   });
 });

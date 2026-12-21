@@ -27,31 +27,29 @@ describe('course-image', () => {
   });
 
   describe('onImageLoadError', () => {
-    it('shows the placeholder once and does not retry on repeated errors', () => {
-      const image = document.createElement('img');
-      image.src = 'http://example.com/broken.jpg';
-      const event = { currentTarget: image };
-      const setSrc = jest.spyOn(HTMLImageElement.prototype, 'src', 'set');
-
-      onImageLoadError(event);
-      onImageLoadError(event);
-      onImageLoadError(event);
-
-      expect(setSrc).toHaveBeenCalledTimes(1);
-      expect(image.src.endsWith(placeholderImage)).toBe(true);
-      setSrc.mockRestore();
+    afterEach(() => {
+      jest.restoreAllMocks();
     });
 
-    it('leaves an image that already shows the placeholder untouched', () => {
-      const image = document.createElement('img');
-      image.src = placeholderImage;
-      const event = { currentTarget: image };
+    it('shows the placeholder once and leaves an existing placeholder untouched', () => {
+      const brokenImage = document.createElement('img');
+      brokenImage.src = 'http://example.com/broken.jpg';
+      const placeholderImageElement = document.createElement('img');
+      placeholderImageElement.src = placeholderImage;
       const setSrc = jest.spyOn(HTMLImageElement.prototype, 'src', 'set');
+      const brokenEvent = { currentTarget: brokenImage };
 
-      onImageLoadError(event);
+      onImageLoadError(brokenEvent);
+      onImageLoadError(brokenEvent);
+      onImageLoadError(brokenEvent);
+
+      expect(setSrc).toHaveBeenCalledTimes(1);
+      expect(brokenImage.src.endsWith(placeholderImage)).toBe(true);
+
+      setSrc.mockClear();
+      onImageLoadError({ currentTarget: placeholderImageElement });
 
       expect(setSrc).not.toHaveBeenCalled();
-      setSrc.mockRestore();
     });
   });
 });
