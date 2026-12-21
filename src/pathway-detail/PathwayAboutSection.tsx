@@ -53,8 +53,7 @@ const PathwayCourseDisclosure = ({ course }: PathwayCourseDisclosureProps) => {
 
   return (
     <Collapsible
-      // No side padding here: the trigger's expanded border-bottom is the
-      // card-wide divider, so it must reach both edges of the card.
+      // No side padding: expanded border-bottom is the card-wide divider.
       className={isOpen ? 'py-2 bg-light-200' : 'py-2'}
       styling="card"
       open={isOpen}
@@ -81,14 +80,13 @@ export const PathwayAboutSection = ({ pathway }: PathwayAboutSectionProps) => {
     <section id="about" className="pathway-detail-section d-flex flex-column gap-3">
       <h2 className="h3 mb-2">{intl.formatMessage(messages.aboutHeading)}</h2>
       {pathway.about.map((paragraph, index) => (
-        // Plain copy paragraphs have no stable id; the list is static and never reordered.
+        // Static copy has no stable ids.
         // eslint-disable-next-line react/no-array-index-key
         <p key={index}>{paragraph}</p>
       ))}
       <Stack direction="horizontal" gap={2}>
         <Icon className="bg-info-200 text-info-800" src={Shuffle} size="sm" />
-        {/* One flex item: the rich-text result is an array of pieces, and a bare
-            array would let the Stack gap space out the sentence itself. */}
+        {/* Single flex item so Stack doesn't space out the sentence pieces. */}
         <span>
           {intl.formatMessage(messages.completeCoursesNote, {
             count: pathway.courses.length,

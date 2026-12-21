@@ -8,11 +8,7 @@ import { onImageLoadError, resolveImageUrl } from '@src/generic/course-image';
 import messages from './messages';
 import type { PathwayDetailData } from './types';
 
-/**
- * Two equal hero halves from lg up, full width below it; the whole row stacks
- * on small screens. Layout maps each breakpoint's array by child index, so all
- * five entries are required.
- */
+// Layout maps each breakpoint by child index, so all five entries are required.
 const HERO_LAYOUT = {
   xs: [{ span: 12 }, { span: 12 }],
   sm: [{ span: 12 }, { span: 12 }],
@@ -47,8 +43,7 @@ export const PathwayHero = ({ pathway, isNavSticky }: PathwayHeroProps) => (
             </Button>
           </div>
         </Layout.Element>
-        {/* Below lg the image leads, so its margin sits under the picture; at lg
-            the text column leads again and the row needs no extra spacing. */}
+        {/* Below lg image leads; at lg text column leads first. */}
         <Layout.Element className="order-first order-lg-last mb-lg-0">
           <Image
             fluid

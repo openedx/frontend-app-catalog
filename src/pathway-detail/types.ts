@@ -1,5 +1,4 @@
-/** What a fact describes. Chosen by this field, never by the fact's label or its position. */
-export type PathwayFactKind =
+type PathwayFactKind =
   | 'start'
   | 'courses'
   | 'price'
@@ -14,8 +13,7 @@ export interface PathwayFact {
   value: string;
 }
 
-/** What a learner earns from a course. Chosen by this field, never by the credential's copy. */
-export type PathwayCredentialKind = 'badge' | 'certificate';
+type PathwayCredentialKind = 'badge' | 'certificate';
 
 export interface PathwayCourse {
   id: string;

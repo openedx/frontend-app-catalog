@@ -18,7 +18,7 @@ import {
 import messages from './messages';
 import type { PathwayDetailData, PathwayFact } from './types';
 
-/** Exhaustive by construction: a new fact kind fails to compile until it has an icon. */
+/** Exhaustive: adding a fact kind requires an icon here. */
 const FACT_ICONS: Record<PathwayFact['kind'], ComponentType> = {
   start: EventIcon,
   courses: FormatListBulletedIcon,
@@ -36,8 +36,7 @@ interface PathwaySidebarProps {
 export const PathwaySidebar = ({ pathway }: PathwaySidebarProps) => {
   const intl = useIntl();
 
-  // Built during render with a current-page target, so hash changes synced by
-  // the section observer are reflected in the destinations.
+  // Resolve during render so observer-synced hash changes appear in share URLs.
   const socialCopy: ShareCopy = {
     twitterLabel: intl.formatMessage(messages.shareTwitterLabel),
     facebookLabel: intl.formatMessage(messages.shareFacebookLabel),

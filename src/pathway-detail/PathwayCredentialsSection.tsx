@@ -20,22 +20,16 @@ interface PathwayCredentialCardProps {
 
 const PathwayCredentialCard = ({ credential }: PathwayCredentialCardProps) => {
   const isBadge = credential.kind === 'badge';
+  const cardBackground = isBadge ? 'bg-primary-100' : 'bg-light-100';
+  const credentialIcon = isBadge ? WorkspacePremium : CardMembership;
+  const titleMessage = isBadge ? messages.earnBadgeTitle : messages.earnCertificateTitle;
 
   return (
-    <Card
-      className={`pathway-detail-credential-card justify-content-center border-0 w-md-50 ${isBadge
-        ? 'bg-primary-100'
-        : 'bg-light-100'}`}
-    >
+    <Card className={`pathway-detail-credential-card justify-content-center border-0 w-md-50 ${cardBackground}`}>
       <Card.Body className="d-flex flex-column align-items-center text-center p-4">
-        {isBadge
-          ? <Icon src={WorkspacePremium} size="lg" className="text-info-800 mb-3" />
-          : <Icon src={CardMembership} size="lg" className="text-info-800 mb-3" />}
+        <Icon src={credentialIcon} size="lg" className="text-info-800 mb-3" />
         <strong>
-          <FormattedMessage
-            {...(isBadge ? messages.earnBadgeTitle : messages.earnCertificateTitle)}
-            values={{ rule: credential.rule }}
-          />
+          <FormattedMessage {...titleMessage} values={{ rule: credential.rule }} />
         </strong>
         <span className="small">
           <FormattedMessage {...messages.credentialCourseTitle} values={{ title: credential.courseTitle }} />
@@ -53,11 +47,11 @@ export const PathwayCredentialsSection = ({ pathway }: PathwayCredentialsSection
   const intl = useIntl();
   const [showAllCredentials, setShowAllCredentials] = useState(false);
   const visibleCredentials = pathway.credentials.slice(0, showAllCredentials ? undefined : INITIAL_VISIBLE_COUNT);
-  // Two cards per row, in credential order; a trailing odd card keeps its own row.
-  const credentialRows = Array.from(
-    { length: Math.ceil(visibleCredentials.length / 2) },
-    (_, row) => visibleCredentials.slice(row * 2, row * 2 + 2),
-  );
+  // Two cards per row; a trailing odd card keeps its own row.
+  const credentialRows: PathwayCredential[][] = [];
+  for (let index = 0; index < visibleCredentials.length; index += 2) {
+    credentialRows.push(visibleCredentials.slice(index, index + 2));
+  }
 
   return (
     <section id="credentials" className="pathway-detail-section d-flex flex-column gap-3">

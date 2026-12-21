@@ -7,17 +7,10 @@ import { SECTION_NAV_ITEMS } from './sections';
 import messages from './messages';
 import type { PathwayDetailData } from './types';
 
-/**
- * Localized month/day for the sticky start label, or null when the value is
- * absent or unparseable. UTC keeps an ISO date such as 2027-03-03 from
- * rendering as the previous day in negative-offset timezones.
- */
+// Localized month/day, or null if absent/invalid; UTC prevents date-only shifts.
 const formatStart = (intl: IntlShape, start?: string): string | null => {
-  if (!start) {
-    return null;
-  }
-  const date = new Date(start);
-  if (Number.isNaN(date.getTime())) {
+  const date = start ? new Date(start) : null;
+  if (!date || Number.isNaN(date.getTime())) {
     return null;
   }
   return intl.formatDate(date, { timeZone: 'UTC', month: 'short', day: 'numeric' });
@@ -67,14 +60,12 @@ export const PathwayNavigation = ({
             <Nav.Link
               key={id}
               href={`#${id}`}
-              // Controlled: react-bootstrap would otherwise keep its own uncontrolled
-              // activeKey after a click and highlight that tab forever.
+              // Controlled; otherwise react-bootstrap keeps its own activeKey after clicks.
               active={activeSection === id}
               className="text-nowrap"
               aria-current={activeSection === id ? 'location' : undefined}
               onClick={(event) => {
-                // A modified click follows the link natively (new tab or window);
-                // this page must not scroll or rewrite its own address.
+                // Modified click follows the link natively; don't select or rewrite hash.
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                   return;
                 }

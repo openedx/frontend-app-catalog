@@ -13,11 +13,7 @@ const getSectionFromHash = (hash: string): string | null => {
   return SECTION_NAV_ITEMS.some(({ id }) => id === sectionId) ? sectionId : null;
 };
 
-/**
- * Mirrors a section in the address without adding a history entry; pathname and
- * query are kept. Called before the state update so the resulting render, which
- * builds share destinations from the address, reads the new hash.
- */
+// Update hash without adding history, before state, so share links read it.
 const replaceHash = (sectionId: string) => {
   const hash = `#${sectionId}`;
   if (window.location.hash !== hash) {
@@ -25,22 +21,18 @@ const replaceHash = (sectionId: string) => {
   }
 };
 
-/**
- * Whether a sticky element is pinned at the viewport top. A level check keeps both
- * scroll directions and hash loads correct; bottom > 0 keeps a zero rect (no
- * layout, as in jsdom) reporting "not pinned".
- */
+// Level check works in both scroll directions; bottom > 0 excludes zero rects (jsdom).
 const isPinned = (nav: HTMLElement): boolean => {
   const { top, bottom } = nav.getBoundingClientRect();
   return top <= 0 && bottom > 0;
 };
 
 interface InitialDeepLink {
-  /** Section whose deep-link scroll is still owed; null once it is settled. */
+  // Section whose deep-link scroll is still owed; null once settled.
   pendingTargetId: string | null;
-  /** Protects the mount hash across observer rebuilds until a first delivery consumes it. */
+  // Survives observer rebuilds until a first delivery consumes the mount hash.
   awaitingFirstObservation: boolean;
-  /** Nav height of the last alignment; an unchanged height must not scroll again. */
+  // Unchanged nav height must not scroll again.
   lastAlignedNavHeight: number | null;
 }
 
@@ -51,21 +43,16 @@ export const usePathwayNavigation = (): PathwayNavigation => {
     awaitingFirstObservation: mountTargetId !== null,
     lastAlignedNavHeight: null,
   });
-  // The address's section hash, held in state so synchronizing a different hash
-  // re-renders even when the derived section is unchanged (e.g. '' -> '#about').
+  // State forces a re-render for hash changes even when the derived section is unchanged.
   const [activeHash, setActiveHash] = useState<string>(() => window.location.hash);
   const activeSection = getSectionFromHash(activeHash) ?? SECTION_NAV_ITEMS[0].id;
   const [isNavSticky, setIsNavSticky] = useState(false);
   const intersectingSections = useRef(new Set<string>());
 
-  // Page-local scrollspy: one IntersectionObserver watches the section
-  // targets. The sticky panel is measured and its height is written back to
-  // --pathway-detail-nav-height on the page element, the same custom property
-  // scroll-margin-top uses, so the JS and CSS offsets cannot drift. The
-  // stylesheet value stays as the pre-measure fallback.
+  // One scrollspy observer; nav height is written to the same CSS custom property
+  // scroll-margin-top uses so JS and CSS offsets stay in sync.
   useEffect(() => {
-    // Paragon Nav does not forward refs to its DOM element, so resolve it
-    // directly; this page renders exactly one sticky panel.
+    // Paragon Nav does not forward refs; this page renders one sticky panel.
     const nav = document.querySelector<HTMLElement>('.pathway-detail-nav');
     const page = document.querySelector<HTMLElement>('.pathway-detail-page');
     const sections = SECTION_NAV_ITEMS
@@ -78,8 +65,7 @@ export const usePathwayNavigation = (): PathwayNavigation => {
     let stickyBoundary = 0;
     let observer: IntersectionObserver | undefined;
 
-    // Layout may be absent (jsdom, prerender), so a zero measurement keeps the
-    // stylesheet's --pathway-detail-nav-height instead of collapsing the offset.
+    // Zero layout (jsdom/prerender) keeps the stylesheet fallback.
     const measureBoundary = () => {
       const { height } = nav.getBoundingClientRect();
       if (height > 0) {
@@ -91,10 +77,8 @@ export const usePathwayNavigation = (): PathwayNavigation => {
       return Number.isFinite(cssHeight) ? cssHeight : 0;
     };
 
-    /** Aligns the initial deep link and prepares first-delivery protection for a new observer. */
     const prepareInitialDeepLink = (): boolean => {
-      // Captured first: aligning below may clear pendingTargetId, while the observer it
-      // precedes still needs its skip.
+      // Capture before aligning may clear pendingTargetId.
       const skipFirstHashSync = deepLink.current.awaitingFirstObservation
         || deepLink.current.pendingTargetId !== null;
 
@@ -110,14 +94,13 @@ export const usePathwayNavigation = (): PathwayNavigation => {
       }
 
       const { lastAlignedNavHeight } = deepLink.current;
-      const heightGrew = lastAlignedNavHeight !== null && stickyBoundary > lastAlignedNavHeight;
-      if (lastAlignedNavHeight === null || heightGrew) {
-        // Honours the section's scroll-margin-top, written from this same measurement.
+      if (lastAlignedNavHeight === null || stickyBoundary > lastAlignedNavHeight) {
+        // Uses scroll-margin-top from this same measurement.
         target.scrollIntoView?.({ block: 'start', behavior: 'instant' });
         deepLink.current.lastAlignedNavHeight = stickyBoundary;
       }
 
-      // The taller pinned-summary pass must re-align at the new nav height.
+      // Wait for the taller pinned-summary pass before settling.
       const waitingForStickySummary = isPinned(nav) && !isNavSticky;
       if (!waitingForStickySummary) {
         deepLink.current.pendingTargetId = null;
@@ -127,8 +110,7 @@ export const usePathwayNavigation = (): PathwayNavigation => {
     };
 
     const observeSections = () => {
-      // The rebuilt observer replays its own initial entries; stale ids from the
-      // previous instance must not survive into that first callback.
+      // Rebuilt observer replays initial entries; drop stale ids first.
       intersectingSections.current.clear();
       stickyBoundary = measureBoundary();
       observer?.disconnect();
@@ -142,19 +124,15 @@ export const usePathwayNavigation = (): PathwayNavigation => {
           }
         });
 
-        // A clamped scroll can leave About nearest the boundary. The URL already
-        // names the requested section, so this first delivery must not rewrite it.
+        // Clamped scroll can leave About nearest; keep the requested hash on first delivery.
         if (skipFirstHashSync) {
           skipFirstHashSync = false;
           deepLink.current.awaitingFirstObservation = false;
           return;
         }
 
-        // Several sections can intersect at once. Pick the one nearest the
-        // sticky boundary (the panel's bottom edge); a strictly-smaller
-        // comparison keeps the first matching section on ties, so the choice
-        // is deterministic and does not flicker. Geometry is read fresh from
-        // the live DOM: entry.boundingClientRect is stale between callbacks.
+        // Pick the section nearest the sticky boundary; strict < keeps the first on ties.
+        // Read live geometry because entry.boundingClientRect is stale between callbacks.
         let nearestId: string | undefined;
         let nearestDistance = Infinity;
         SECTION_NAV_ITEMS.forEach(({ id }) => {
@@ -171,8 +149,7 @@ export const usePathwayNavigation = (): PathwayNavigation => {
             nearestDistance = distance;
           }
         });
-        // Keep the current section active while none intersect (e.g. the page
-        // footer) rather than flickering the active link off.
+        // Keep current section active while none intersect (e.g. footer).
         if (nearestId) {
           replaceHash(nearestId);
           setActiveHash(`#${nearestId}`);
@@ -183,8 +160,7 @@ export const usePathwayNavigation = (): PathwayNavigation => {
 
     observeSections();
 
-    // Rebuild only when the measured height really moves (breakpoint stacking,
-    // font loading); a stable height must not disconnect/reconnect per event.
+    // Rebuild only when measured height changes (breakpoint stacking, font load).
     const handleResize = () => {
       const { height } = nav.getBoundingClientRect();
       if (height > 0 && Math.abs(height - stickyBoundary) >= 1) {
@@ -197,8 +173,7 @@ export const usePathwayNavigation = (): PathwayNavigation => {
       observer?.disconnect();
       window.removeEventListener('resize', handleResize);
     };
-    // The summary mounts and unmounts with the sticky state, so the panel
-    // height - and therefore the boundary - is re-measured on every toggle.
+    // Sticky summary toggles change nav height; re-measure on each sticky change.
   }, [isNavSticky]);
 
   useEffect(() => {
@@ -219,9 +194,7 @@ export const usePathwayNavigation = (): PathwayNavigation => {
     };
   }, []);
 
-  // A tab click is real fragment navigation: assign the hash before the state
-  // update so the render reads it, and let the anchor's default find the address
-  // unchanged.
+  // Real fragment navigation: assign hash before state so the render reads it.
   const selectSection = (sectionId: string) => {
     const hash = `#${sectionId}`;
     if (window.location.hash !== hash) {
