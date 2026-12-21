@@ -5,17 +5,11 @@ import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 
 import { getStringConfig } from '@src/config';
 import type { CourseAboutData } from '@src/course-about/types';
-import { CURRENT_PAGE_SHARE_TARGET, getShareLinks, type ShareTarget } from '@src/generic/share-links';
+import { CURRENT_PAGE_SHARE_TARGET, getShareLinks } from '@src/generic/share-links';
 import CourseAboutSidebarSocialSlot from '@src/slots/CourseAboutSidebarSocialSlot';
 import messages from './messages';
 
-const SidebarSocial = ({
-  courseAboutData,
-  shareTarget = CURRENT_PAGE_SHARE_TARGET,
-}: {
-  courseAboutData: CourseAboutData;
-  shareTarget?: ShareTarget;
-}) => {
+const SidebarSocial = ({ courseAboutData }: { courseAboutData: CourseAboutData }) => {
   const intl = useIntl();
 
   // Re-read the current page URL on each render to pick up changes to its #fragment.
@@ -38,7 +32,7 @@ const SidebarSocial = ({
       siteName: getSiteConfig().siteName,
       url,
     }),
-  }, shareTarget);
+  }, CURRENT_PAGE_SHARE_TARGET);
 
   return (
     <OverlayTrigger
