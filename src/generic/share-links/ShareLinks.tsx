@@ -2,7 +2,6 @@ import { Icon, Hyperlink } from '@openedx/paragon';
 
 import type { ShareLink } from './types';
 
-/** Renders share controls in the Module's canonical order. */
 const ShareLinks = ({ links }: { links: ShareLink[] }) => (
   <>
     {links.map((link) => (

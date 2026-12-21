@@ -11,6 +11,7 @@ import messages from './messages';
 
 const SidebarSocial = ({ courseAboutData }: { courseAboutData: CourseAboutData }) => {
   const intl = useIntl();
+  const siteName = getSiteConfig().siteName;
 
   // Re-read the current page URL on each render to pick up changes to its #fragment.
   const links = getShareLinks({
@@ -24,12 +25,12 @@ const SidebarSocial = ({ courseAboutData }: { courseAboutData: CourseAboutData }
       url,
     }),
     emailSubject: intl.formatMessage(messages.socialSharingEmailSubject, {
-      siteName: getSiteConfig().siteName,
+      siteName,
     }),
     emailBody: url => intl.formatMessage(messages.socialSharingEmailBody, {
       courseNumber: courseAboutData.displayNumberWithDefault,
       courseName: courseAboutData.name,
-      siteName: getSiteConfig().siteName,
+      siteName,
       url,
     }),
   }, CURRENT_PAGE_SHARE_TARGET);

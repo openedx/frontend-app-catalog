@@ -7,10 +7,10 @@ import {
 } from '@openedx/paragon/icons';
 
 import { ShareLinks, getShareLinks } from '..';
-import type { ShareCopy } from '..';
+import type { ShareCopy, ShareLink } from '..';
 
-/** Paragon's link and icon read intl; the Module's own functions do not. */
-const renderLinks = (links: Parameters<typeof ShareLinks>[0]['links']) => render(
+// Paragon's link and icon read intl; getShareLinks does not.
+const renderLinks = (links: ShareLink[]) => render(
   <IntlProvider locale="en"><ShareLinks links={links} /></IntlProvider>,
 );
 
@@ -24,7 +24,7 @@ const makeCopy = (): ShareCopy => ({
 });
 
 describe('share-links', () => {
-  it('builds and renders canonical links with exact encoded destinations', () => {
+  it('renders the share links in order with encoded destinations', () => {
     const href = 'https://example.com/courses/1/about?a=1&b=2';
     const copy = makeCopy();
     const links = getShareLinks(copy, { kind: 'url', href });
@@ -49,7 +49,7 @@ describe('share-links', () => {
     });
   });
 
-  it('hides sharing and renders nothing without invoking copy callbacks', () => {
+  it('renders nothing when sharing is hidden and skips copy callbacks', () => {
     const copy = makeCopy();
     const links = getShareLinks(copy, { kind: 'hidden' });
 
@@ -67,7 +67,7 @@ describe('share-links', () => {
     'ftp://example.com/x',
     'http://[bad',
     '/catalog/courses/1/about',
-  ])('hides a hand-built union href that is not an absolute http(s) URL: %s', (href) => {
+  ])('hides sharing for an invalid share URL: %s', (href) => {
     const copy = makeCopy();
 
     expect(getShareLinks(copy, { kind: 'url', href })).toEqual([]);
@@ -75,7 +75,7 @@ describe('share-links', () => {
     expect(copy.emailBody).not.toHaveBeenCalled();
   });
 
-  it('hides sharing when the live location is not http(s) or absent', () => {
+  it('hides sharing when the current page URL is unusable or missing', () => {
     const copy = makeCopy();
     const locationDescriptor = Object.getOwnPropertyDescriptor(window, 'location');
     const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
