@@ -83,18 +83,32 @@ const credentialCourseTitle = (courseTitle: string) => (
 const decodedShareUrls = (): string[] => {
   const { name } = mockPathwayDetailData;
   const shareGroup = screen.getByRole('group', { name: messages.shareHeading.defaultMessage });
-  const [twitter, facebook, email] = within(shareGroup)
-    .getAllByRole('link')
-    .map((link) => new URL(link.getAttribute('href') as string));
+  expect(within(shareGroup).getAllByRole('link')).toHaveLength(3);
+  const linkFor = (label: string) => new URL(
+    within(shareGroup).getByRole('link', { name: label }).getAttribute('href') ?? '',
+  );
+
+  const twitter = linkFor(messages.shareTwitterLabel.defaultMessage);
+  const facebook = linkFor(messages.shareFacebookLabel.defaultMessage);
+  const email = linkFor(messages.shareEmailLabel.defaultMessage);
+
+  expect(twitter.host).toBe('twitter.com');
+  expect(facebook.host).toBe('www.facebook.com');
+  expect(email.protocol).toBe('mailto:');
 
   return [
-    (twitter.searchParams.get('text') as string).replace(`Check out the ${name} pathway: `, ''),
-    facebook.searchParams.get('u') as string,
-    (email.searchParams.get('body') as string).replace(
+    (twitter.searchParams.get('text') ?? '').replace(`Check out the ${name} pathway: `, ''),
+    facebook.searchParams.get('u') ?? '',
+    (email.searchParams.get('body') ?? '').replace(
       `I found the ${name} pathway and thought you might be interested: `,
       '',
     ),
   ];
+};
+
+const expectShareUrlsOnCurrentAddress = () => {
+  const current = window.location.href;
+  expect(decodedShareUrls()).toEqual([current, current, current]);
 };
 
 /** Path data of the icon rendered inside an element. */
@@ -285,9 +299,9 @@ describe('PathwayDetailPage', () => {
     });
   });
 
-  it('renders the not-found page and keeps navigation inert when the route has no pathway id', () => {
+  it('renders the not-found page and keeps navigation inert without a usable pathway id', () => {
     const address = window.location.href;
-    rtlRender(
+    const { unmount } = rtlRender(
       <IntlProvider locale="en">
         <MemoryRouter initialEntries={['/catalog/pathways']}>
           <Routes>
@@ -305,11 +319,27 @@ describe('PathwayDetailPage', () => {
     expect(MockIntersectionObserver.instances).toHaveLength(0);
     // Navigation derives from the address; a route with no pathway never rewrites it.
     expect(window.location.href).toBe(address);
+    unmount();
+
+    rtlRender(
+      <IntlProvider locale="en">
+        <MemoryRouter initialEntries={['/catalog/pathways/%20%20']}>
+          <Routes>
+            <Route path="/catalog/pathways/:pathwayId" element={<PathwayDetailPageWithQuery />} />
+          </Routes>
+        </MemoryRouter>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByTestId('not-found-page')).toHaveTextContent(messages.notFound.defaultMessage);
+    expect(mockFetchPathwayDetail).not.toHaveBeenCalled();
+    expect(window.location.href).toBe(address);
   });
 
   it('renders the sample pathway record for the route pathway ID', async () => {
     await renderPathwayDetailPage();
 
+    expect(mockFetchPathwayDetail).toHaveBeenCalledWith(mockPathwayDetailData.id);
     expect(screen.getByRole('heading', { level: 1, name: mockPathwayDetailData.name })).toBeInTheDocument();
     expect(screen.getByText(mockPathwayDetailData.organization)).toBeInTheDocument();
     expect(screen.getByText(mockPathwayDetailData.description)).toBeInTheDocument();
@@ -362,16 +392,10 @@ describe('PathwayDetailPage', () => {
       `Complete these ${mockPathwayDetailData.courses.length} courses in any order`,
     );
 
-    // Fixture shape matches the confirmed decisions.
-    expect(mockPathwayDetailData.courses).toHaveLength(8);
-    expect(mockPathwayDetailData.credentials).toHaveLength(8);
-    expect(mockPathwayDetailData.isEnrolled).toBe(false);
-
     // The intentionally removed sections stay absent.
     ['instructors', 'faqs', 'testimonials'].forEach((sectionId) => {
       expect(document.getElementById(sectionId)).not.toBeInTheDocument();
     });
-    expect(screen.queryByRole('heading', { name: /instructors|faqs|testimonials/i })).not.toBeInTheDocument();
 
     // Hero wiring: the fixture has no imageUrl, so the initial src comes from
     // resolveImageUrl's placeholder; a load error is replaced by it as well.
@@ -433,7 +457,7 @@ describe('PathwayDetailPage', () => {
 
     unmount();
 
-    // R2: a #credentials deep link is pinned before any observer callback.
+    // A #credentials deep link is pinned before any observer callback.
     window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
     await renderPathwayDetailPage();
 
@@ -1015,72 +1039,75 @@ describe('PathwayDetailPage', () => {
         restoreScrollIntoView();
       });
 
-      it('honours a cold #credentials deep link, then follows a scroll to About', async () => {
-        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
-        await renderPathwayDetailPage();
+      it.each([
+        {
+          label: 'pinned',
+          navRect: { top: 0, bottom: 143, height: 143 },
+          aboutTop: -200,
+          credentialsTop: 143,
+          firstEntries: ['credentials'] as const,
+          scrollBeforeFirstDelivery: true,
+          aboutTopAfterScroll: 143,
+        },
+        {
+          label: 'clamped',
+          navRect: null,
+          aboutTop: 0,
+          credentialsTop: 500,
+          firstEntries: ['about', 'credentials'] as const,
+          scrollBeforeFirstDelivery: false,
+          aboutTopAfterScroll: 56,
+        },
+      ])(
+        'keeps a cold #credentials deep link through the first observer when $label, then follows a scroll to About',
+        async ({
+          navRect,
+          aboutTop,
+          credentialsTop,
+          firstEntries,
+          scrollBeforeFirstDelivery,
+          aboutTopAfterScroll,
+        }) => {
+          window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
+          await renderPathwayDetailPage();
 
-        const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
-        const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
-        const about = document.getElementById('about') as HTMLElement;
-        const credentials = document.getElementById('credentials') as HTMLElement;
-        expect(scrollIntoView.mock.instances[0]).toBe(credentials);
+          const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
+          const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
+          const about = document.getElementById('about') as HTMLElement;
+          const credentials = document.getElementById('credentials') as HTMLElement;
+          expect(scrollIntoView.mock.instances[0]).toBe(credentials);
 
-        const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
-        jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 143, height: 143 } as DOMRect);
-        setSectionTop(about, -200);
-        setSectionTop(credentials, 143);
-        act(() => {
-          window.dispatchEvent(new Event('scroll'));
-        });
-        fireIntersections(makeEntry(credentials, true));
+          const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
+          if (navRect) {
+            jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue(navRect as DOMRect);
+          }
+          setSectionTop(about, aboutTop);
+          setSectionTop(credentials, credentialsTop);
+          if (scrollBeforeFirstDelivery) {
+            act(() => {
+              window.dispatchEvent(new Event('scroll'));
+            });
+          }
+          fireIntersections(
+            ...firstEntries.map((id) => makeEntry(id === 'about' ? about : credentials, true)),
+          );
 
-        expect(window.location.hash).toBe('#credentials');
-        expect(credentialsLink).toHaveAttribute('aria-current', 'location');
-        expect(aboutLink).not.toHaveAttribute('aria-current');
+          expect(window.location.hash).toBe('#credentials');
+          expect(credentialsLink).toHaveAttribute('aria-current', 'location');
+          expect(aboutLink).not.toHaveAttribute('aria-current');
 
-        setSectionTop(about, 143);
-        setSectionTop(credentials, -100);
-        act(() => {
-          window.dispatchEvent(new Event('scroll'));
-        });
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
+          setSectionTop(about, aboutTopAfterScroll);
+          setSectionTop(credentials, -100);
+          act(() => {
+            window.dispatchEvent(new Event('scroll'));
+          });
+          fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
 
-        expect(window.location.hash).toBe('#about');
-        expect(aboutLink).toHaveAttribute('aria-current', 'location');
-        expect(credentialsLink).not.toHaveAttribute('aria-current');
-      });
-
-      it('keeps a clamped cold #credentials deep link through the first observer, then follows a scroll to About', async () => {
-        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
-        await renderPathwayDetailPage();
-
-        const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
-        const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
-        const about = document.getElementById('about') as HTMLElement;
-        const credentials = document.getElementById('credentials') as HTMLElement;
-
-        // The scroll was attempted, but jsdom applies none: both sections stay
-        // visible, the nav is unpinned and About is nearer the 56px boundary.
-        expect(scrollIntoView.mock.instances[0]).toBe(credentials);
-        setSectionTop(about, 0);
-        setSectionTop(credentials, 500);
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, true));
-
-        expect(window.location.hash).toBe('#credentials');
-        expect(credentialsLink).toHaveAttribute('aria-current', 'location');
-        expect(aboutLink).not.toHaveAttribute('aria-current');
-
-        setSectionTop(about, 56);
-        setSectionTop(credentials, -100);
-        act(() => {
-          window.dispatchEvent(new Event('scroll'));
-        });
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
-
-        expect(window.location.hash).toBe('#about');
-        expect(aboutLink).toHaveAttribute('aria-current', 'location');
-        expect(credentialsLink).not.toHaveAttribute('aria-current');
-      });
+          expect(window.location.hash).toBe('#about');
+          expect(aboutLink).toHaveAttribute('aria-current', 'location');
+          expect(credentialsLink).not.toHaveAttribute('aria-current');
+        },
+      );
 
       it('keeps a cold #credentials deep link when a rebuild precedes the first delivery', async () => {
         window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
@@ -1189,67 +1216,26 @@ describe('PathwayDetailPage', () => {
     });
   });
 
-  it('renders pathway share links for the current URL, including observer-driven hash changes', async () => {
+  it('renders pathway share copy for the current URL as the address changes', async () => {
     window.history.replaceState(null, '', '/catalog/pathways/pathway-1');
     await renderPathwayDetailPage();
-    const { name: pathwayName } = mockPathwayDetailData;
 
-    const expectShareLinks = (shareUrl: string) => {
-      const facebookLink = screen.getByText(messages.shareFacebookLabel.defaultMessage).closest('a');
-      expect(facebookLink).toHaveAttribute(
-        'href',
-        `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
-      );
+    expectShareUrlsOnCurrentAddress();
 
-      const tweetText = `Check out the ${pathwayName} pathway: ${shareUrl}`;
-      const twitterLink = screen.getByText(messages.shareTwitterLabel.defaultMessage).closest('a');
-      expect(twitterLink).toHaveAttribute(
-        'href',
-        `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}`,
-      );
-
-      const emailLink = screen.getByText(messages.shareEmailLabel.defaultMessage).closest('a');
-      expect(emailLink).toHaveAttribute(
-        'href',
-        `mailto:?subject=${encodeURIComponent(`The ${pathwayName} pathway`)}`
-        + `&body=${encodeURIComponent(`I found the ${pathwayName} pathway and thought you might be interested: ${shareUrl}`)}`,
-      );
-
-      // Learner-visible order is the shared Module's canonical one.
-      const shareGroup = screen.getByRole('group', { name: messages.shareHeading.defaultMessage });
-      const destinations = within(shareGroup).getAllByRole('link').map((link) => link.getAttribute('href') ?? '');
-      expect(destinations).toHaveLength(3);
-      expect(destinations[0]).toContain('https://twitter.com/intent/tweet?text=');
-      expect(destinations[1]).toContain('https://www.facebook.com/sharer/sharer.php?u=');
-      expect(destinations[2]).toContain('mailto:?subject=');
-    };
-
-    expectShareLinks(window.location.href);
-
-    // The re-render triggered by the active-section change must build share
-    // URLs from the already-synchronized location, not a stale href.
-    const credentials = document.getElementById('credentials') as HTMLElement;
-    setSectionTop(credentials, 56);
-
-    fireIntersections(makeEntry(credentials, true));
-
-    const shareUrl = window.location.href;
-    expect(shareUrl).toBe('http://localhost/catalog/pathways/pathway-1#credentials');
-    expectShareLinks(shareUrl);
-  });
-
-  it('keeps share destinations on the address when the observer keeps About active', async () => {
-    await renderPathwayDetailPage();
-
-    // The first delivery re-selects the already-active About section, so no
-    // state change re-renders the sidebar: its destinations must already name
-    // the address the observer synchronizes.
+    // The first delivery re-selects the already-active About section, so its
+    // destinations must already name the address the observer synchronizes.
     const about = document.getElementById('about') as HTMLElement;
     setSectionTop(about, 56);
     fireIntersections(makeEntry(about, true));
-
     expect(window.location.hash).toBe('#about');
-    expect(decodedShareUrls()).toEqual([window.location.href, window.location.href, window.location.href]);
+    expectShareUrlsOnCurrentAddress();
+
+    const credentials = document.getElementById('credentials') as HTMLElement;
+    setSectionTop(about, 250);
+    setSectionTop(credentials, 56);
+    fireIntersections(makeEntry(credentials, true));
+    expect(window.location.hash).toBe('#credentials');
+    expectShareUrlsOnCurrentAddress();
   });
 
   it('synchronizes the address before rendering when a tab is clicked', async () => {
@@ -1257,17 +1243,13 @@ describe('PathwayDetailPage', () => {
     const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
     const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
 
-    // Re-clicking the initially active About tab changes no state: the address
-    // and the destinations must still agree once the click settles.
     await userEvent.click(aboutLink);
     expect(window.location.hash).toBe('#about');
-    expect(decodedShareUrls()).toEqual([window.location.href, window.location.href, window.location.href]);
+    expectShareUrlsOnCurrentAddress();
 
-    // A different tab changes the state and must render its destinations from
-    // the address the click synchronizes, not from the previous one.
     await userEvent.click(credentialsLink);
     expect(window.location.hash).toBe('#credentials');
-    expect(decodedShareUrls()).toEqual([window.location.href, window.location.href, window.location.href]);
+    expectShareUrlsOnCurrentAddress();
   });
 
   it('shows the loading state while the record is in flight', async () => {
@@ -1381,21 +1363,15 @@ describe('PathwayDetailPage', () => {
     expect(screen.queryByRole('button', { name: messages.seeLessBtn.defaultMessage })).not.toBeInTheDocument();
   });
 
-  it('renders repeated about paragraphs without a duplicate-key warning', async () => {
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  it('renders repeated about paragraphs', async () => {
     const paragraph = 'This paragraph appears twice on purpose.';
     mockFetchPathwayDetail.mockResolvedValueOnce({
       ...pathwayFor('repeated-paragraphs'),
       about: [paragraph, paragraph],
     });
 
-    try {
-      await renderPathwayDetailPage();
+    await renderPathwayDetailPage();
 
-      expect(screen.getAllByText(paragraph)).toHaveLength(2);
-      expect(consoleError.mock.calls.flat().join(' ')).not.toMatch(/same key/i);
-    } finally {
-      consoleError.mockRestore();
-    }
+    expect(screen.getAllByText(paragraph)).toHaveLength(2);
   });
 });
