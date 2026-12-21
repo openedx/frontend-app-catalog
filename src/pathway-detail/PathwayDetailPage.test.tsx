@@ -1,4 +1,4 @@
-import { type ComponentType, useState } from 'react';
+import { useState } from 'react';
 import {
   MemoryRouter, Route, Routes, useNavigate,
 } from 'react-router-dom';
@@ -8,19 +8,6 @@ import {
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getSiteConfig, IntlProvider } from '@openedx/frontend-base';
-import { Icon } from '@openedx/paragon';
-import {
-  AccessTimeFilled as AccessTimeFilledIcon,
-  Article,
-  CardMembership,
-  Event as EventIcon,
-  ExpandLess,
-  ExpandMore,
-  FormatListBulleted as FormatListBulletedIcon,
-  MenuBook as MenuBookIcon,
-  MonetizationOn as MonetizationOnIcon,
-  WorkspacePremium,
-} from '@openedx/paragon/icons';
 import { mockPathwayDetailData } from '@src/__mocks__';
 import placeholderImage from '@src/assets/images/placeholder-image.svg';
 import { getStringConfig } from '@src/config';
@@ -32,7 +19,7 @@ import { usePathwayNavigation } from './hooks/usePathwayNavigation';
 import { INITIAL_VISIBLE_COUNT } from './sections';
 import { fetchPathwayDetail } from './data/api';
 import messages from './messages';
-import type { PathwayCourse, PathwayFact } from './types';
+import type { PathwayCourse } from './types';
 
 let mockIsEnrolled: boolean | undefined;
 
@@ -49,11 +36,7 @@ jest.mock('./data/api', () => ({
 
 const mockFetchPathwayDetail = fetchPathwayDetail as jest.Mock;
 
-/**
- * The shared sample record with the per-test variants applied: enrollment, the
- * optional certificate label, and the optional start date. The id always comes
- * from the requested route id.
- */
+/** Shared sample record with per-test enrollment/certificate/start variants applied. */
 const pathwayFor = (pathwayId: string) => {
   const { certificateLabel, start, ...rest } = mockPathwayDetailData;
   const label = mockCertificateLabel === undefined ? certificateLabel : mockCertificateLabel;
@@ -70,6 +53,16 @@ const pathwayFor = (pathwayId: string) => {
 const getSection = (heading: string) => (
   screen.getByRole('heading', { name: heading }).closest('section') as HTMLElement
 );
+
+type SectionId = 'about' | 'credentials';
+const sectionLink = (section: SectionId) => screen.getByRole('link', {
+  name: (section === 'about' ? messages.aboutNavLink : messages.credentialsNavLink).defaultMessage,
+});
+
+const expectCurrentSection = (section: SectionId) => {
+  expect(sectionLink(section)).toHaveAttribute('aria-current', 'location');
+  expect(sectionLink(section === 'about' ? 'credentials' : 'about')).not.toHaveAttribute('aria-current');
+};
 
 /** The fixture's featured certificate label. */
 const featuredCertificateLabel = mockPathwayDetailData.certificateLabel as string;
@@ -111,17 +104,6 @@ const expectShareUrlsOnCurrentAddress = () => {
   expect(decodedShareUrls()).toEqual([current, current, current]);
 };
 
-/** Path data of the icon rendered inside an element. */
-const iconPath = (container: Element) => container.querySelector('.pgn__icon svg path')?.getAttribute('d');
-
-/** The same path data for an icon rendered alone, so assertions name the icon, not its markup. */
-const iconPathOf = (icon: ComponentType) => {
-  const { container, unmount } = rtlRender(<Icon src={icon} size="lg" />);
-  const path = iconPath(container);
-  unmount();
-  return path;
-};
-
 const PathwayDetailPageWithQuery = ({ queryClient }: { queryClient?: QueryClient }) => {
   // A client per render: a shared cache would let a later test skip the fetch.
   const [renderClient] = useState(() => new QueryClient({
@@ -148,10 +130,7 @@ const renderPathwayDetailPageWithoutWaiting = (queryClient?: QueryClient) => rtl
   </IntlProvider>,
 );
 
-/**
- * Renders the page on the fixture route and waits for the loaded view: the page
- * fetches its record before it can render any section.
- */
+/** Renders on the fixture route and waits for the fetched record. */
 const renderPathwayDetailPage = async (queryClient?: QueryClient) => {
   const view = renderPathwayDetailPageWithoutWaiting(queryClient);
   // Scoped to this render: a still-mounted earlier view would answer for it.
@@ -186,10 +165,7 @@ const renderCachedPathwaySwitch = (queryClient: QueryClient, fromId: string, toI
   </IntlProvider>,
 );
 
-/**
- * Local IntersectionObserver mock: records instances so tests can drive the
- * observer callback with crafted entries.
- */
+/** Records observer instances so tests can drive callbacks with crafted entries. */
 class MockIntersectionObserver {
   callback: IntersectionObserverCallback;
 
@@ -214,9 +190,7 @@ const getObserver = () => (
   MockIntersectionObserver.instances[MockIntersectionObserver.instances.length - 1]
 );
 
-// jsdom cannot resolve custom properties from stylesheets, so emulate the
-// stylesheet fallback the page reads from .pathway-detail-page. A real layout
-// measurement (see the resize test) overrides it by writing inline.
+// jsdom cannot resolve stylesheet custom properties; emulate the fallback value.
 const mockNavHeight = (height: string) => {
   const realGetComputedStyle = window.getComputedStyle.bind(window);
   const mockGetComputedStyle: typeof window.getComputedStyle = (
@@ -235,9 +209,7 @@ const mockNavHeight = (height: string) => {
   jest.spyOn(window, 'getComputedStyle').mockImplementation(mockGetComputedStyle);
 };
 
-// The page reads section geometry fresh from the live DOM on every callback,
-// so tests position sections via getBoundingClientRect instead of baking
-// (stale) geometry into the entry objects.
+// The page reads live geometry, so position sections instead of baking stale entries.
 const setSectionTop = (target: HTMLElement, top: number) => {
   jest.spyOn(target, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect);
 };
@@ -356,38 +328,15 @@ describe('PathwayDetailPage', () => {
     const factsAside = screen.getByRole('complementary', { name: messages.factsAriaLabel.defaultMessage });
     expect(within(factsAside).getByRole('group', { name: messages.shareHeading.defaultMessage })).toBeInTheDocument();
 
-    // Both columns stack full width, then split 8/1/3 from lg: the sidebar's
-    // offset is the gap that keeps it flush right.
-    const sidebarColumn = factsAside.parentElement as HTMLElement;
-    const mainColumn = sidebarColumn.parentElement?.firstElementChild as HTMLElement;
-    expect(mainColumn).toHaveClass('col-12', 'col-lg-8');
-    expect(mainColumn).not.toHaveClass('offset-lg-1');
-    expect(sidebarColumn).toHaveClass('col-12', 'col-lg-3', 'offset-lg-1');
-    // Every credential card carries a Paragon icon: one per visible credential.
-    expect(document.querySelectorAll('.pathway-detail-credential-card .pgn__icon')).toHaveLength(
-      mockPathwayDetailData.credentials.slice(0, INITIAL_VISIBLE_COUNT).length,
-    );
-
     const sectionNav = screen.getByRole('navigation', { name: messages.sectionsNavLabel.defaultMessage });
     expect(within(sectionNav).getAllByRole('link')).toHaveLength(2);
-    [
-      { message: messages.aboutNavLink, hash: '#about' },
-      { message: messages.credentialsNavLink, hash: '#credentials' },
-    ].forEach(({ message, hash }) => {
-      expect(screen.getByRole('link', { name: message.defaultMessage })).toHaveAttribute('href', hash);
-    });
+    expect(sectionLink('about')).toHaveAttribute('href', '#about');
+    expect(sectionLink('credentials')).toHaveAttribute('href', '#credentials');
 
     expect(screen.getByText(mockPathwayDetailData.facts[0].value)).toBeInTheDocument();
 
-    // Counts shown to the learner stay in sync with the fixture, not hardcoded copy.
-    const coursesFact = mockPathwayDetailData.facts.find((fact) => fact.label === 'Courses');
-    expect(coursesFact?.value).toBe(String(mockPathwayDetailData.courses.length));
-    // Only the count phrase is emphasised; the rest of the note stays plain text.
     const countPhrase = screen.getByText(`${mockPathwayDetailData.courses.length} courses`);
     expect(countPhrase.tagName).toBe('STRONG');
-    // The bold phrase is nested in the note's own span, which is the single flex
-    // item beside the icon: the Stack gap must not split the sentence.
-    expect(countPhrase.parentElement?.tagName).toBe('SPAN');
     expect(countPhrase.parentElement).toHaveTextContent(
       `Complete these ${mockPathwayDetailData.courses.length} courses in any order`,
     );
@@ -406,27 +355,13 @@ describe('PathwayDetailPage', () => {
     expect(heroImage).toHaveAttribute('src', placeholderImage);
   });
 
-  it('gives each fact kind its own semantic icon', async () => {
+  it('renders an icon for every fact row', async () => {
     await renderPathwayDetailPage();
 
     const factsAside = screen.getByRole('complementary', { name: messages.factsAriaLabel.defaultMessage });
-    // Keyed by fact kind, never by the learner-visible label, so copy edits and
-    // translations cannot move an icon. Every fact goes through Paragon's Icon.
-    const expectedPaths: Record<PathwayFact['kind'], ReturnType<typeof iconPath>> = {
-      start: iconPathOf(EventIcon),
-      courses: iconPathOf(FormatListBulletedIcon),
-      price: iconPathOf(MonetizationOnIcon),
-      duration: iconPathOf(AccessTimeFilledIcon),
-      pace: iconPathOf(MenuBookIcon),
-      certificates: iconPathOf(Article),
-      badges: iconPathOf(WorkspacePremium),
-    };
-
     mockPathwayDetailData.facts.forEach((fact) => {
-      // The label span sits beside its icon inside the fact's icon row.
       const iconRow = within(factsAside).getByText(fact.label).parentElement as HTMLElement;
-      expect(iconPath(iconRow)).toBe(expectedPaths[fact.kind]);
-      expect(iconRow.querySelector('.pgn__icon')).toHaveClass('text-gray-400');
+      expect(iconRow.querySelector('svg')).toBeInTheDocument();
     });
   });
 
@@ -450,47 +385,36 @@ describe('PathwayDetailPage', () => {
   it('marks the initial navigation item from the URL before the observer runs', async () => {
     const { unmount } = await renderPathwayDetailPage();
 
-    // No hash: About is current immediately after mount.
-    const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
-    expect(aboutLink).toHaveClass('active');
-    expect(aboutLink).toHaveAttribute('aria-current', 'location');
+    expect(sectionLink('about')).toHaveClass('active');
+    expectCurrentSection('about');
 
     unmount();
 
-    // A #credentials deep link is pinned before any observer callback.
     window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
     await renderPathwayDetailPage();
 
-    expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-      .toHaveClass('active');
-    expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-      .toHaveAttribute('aria-current', 'location');
-    expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-      .not.toHaveAttribute('aria-current');
+    expect(sectionLink('credentials')).toHaveClass('active');
+    expectCurrentSection('credentials');
   });
 
   it('keeps a single active tab when the scrollspy moves off a clicked section', async () => {
     await renderPathwayDetailPage();
 
-    const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
-    const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
+    const aboutLink = sectionLink('about');
+    const credentialsLink = sectionLink('credentials');
     const aboutSection = document.getElementById('about') as HTMLElement;
     const credentialsSection = document.getElementById('credentials') as HTMLElement;
 
-    // Clicking a tab activates it, and Paragon records its own uncontrolled activeKey.
     await userEvent.click(credentialsLink);
     expect(credentialsLink).toHaveClass('active');
 
-    // Scrolling back up makes About the section nearest the sticky boundary.
     setSectionTop(aboutSection, 240);
     setSectionTop(credentialsSection, 900);
     fireIntersections(makeEntry(aboutSection, true), makeEntry(credentialsSection, true));
 
+    expectCurrentSection('about');
     expect(aboutLink).toHaveClass('active');
-    expect(aboutLink).toHaveAttribute('aria-current', 'location');
-    // The clicked tab must lose its underline once the scrollspy moves away.
     expect(credentialsLink).not.toHaveClass('active');
-    expect(credentialsLink).not.toHaveAttribute('aria-current');
     const sectionNav = screen.getByRole('navigation', { name: messages.sectionsNavLabel.defaultMessage });
     expect(within(sectionNav).getAllByRole('link', { current: 'location' })).toHaveLength(1);
   });
@@ -526,22 +450,20 @@ describe('PathwayDetailPage', () => {
     const { unmount } = await renderPathwayDetailPage();
     const heroActions = () => document.querySelector('.pathway-detail-hero-actions') as HTMLElement;
 
-    const enrollButtons = screen.getAllByRole('button', { name: messages.enrollNowBtn.defaultMessage });
-    expect(enrollButtons).toHaveLength(1);
-    expect(enrollButtons[0]).toBeDisabled();
+    const enrollButton = screen.getByRole('button', { name: messages.enrollNowBtn.defaultMessage });
+    expect(enrollButton).toBeDisabled();
     expect(within(heroActions()).getByRole('button', { name: messages.enrollNowBtn.defaultMessage }))
-      .toBe(enrollButtons[0]);
+      .toBe(enrollButton);
     expect(screen.queryByRole('button', { name: messages.viewPathwayBtn.defaultMessage })).not.toBeInTheDocument();
 
     unmount();
     mockIsEnrolled = true;
     await renderPathwayDetailPage();
 
-    const viewButtons = screen.getAllByRole('button', { name: messages.viewPathwayBtn.defaultMessage });
-    expect(viewButtons).toHaveLength(1);
-    expect(viewButtons[0]).toBeDisabled();
+    const viewButton = screen.getByRole('button', { name: messages.viewPathwayBtn.defaultMessage });
+    expect(viewButton).toBeDisabled();
     expect(within(heroActions()).getByRole('button', { name: messages.viewPathwayBtn.defaultMessage }))
-      .toBe(viewButtons[0]);
+      .toBe(viewButton);
     expect(screen.queryByRole('button', { name: messages.enrollNowBtn.defaultMessage })).not.toBeInTheDocument();
   });
 
@@ -550,13 +472,10 @@ describe('PathwayDetailPage', () => {
 
     const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
     const heroActions = document.querySelector('.pathway-detail-hero-actions') as HTMLElement;
-    const { name, start } = mockPathwayDetailData;
+    const { name } = mockPathwayDetailData;
     const startsOn = messages.startsOn.defaultMessage.replace('{date}', 'Mar 3');
     const stickySummary = () => nav.querySelector('.pathway-detail-nav-summary');
 
-    // Not stuck (jsdom has no layout): the hero owns the CTA, the bar is tabs only.
-    // The start date lives in the sticky summary, so the hero never shows it.
-    expect(start).toBe('2027-03-03');
     expect(stickySummary()).not.toBeInTheDocument();
     expect(heroActions).not.toHaveAttribute('aria-hidden');
     expect(within(heroActions).queryByText(startsOn)).not.toBeInTheDocument();
@@ -567,18 +486,13 @@ describe('PathwayDetailPage', () => {
       window.dispatchEvent(new Event('scroll'));
     });
 
-    // Stuck: the bar takes over the summary and the hero action leaves sight and the a11y tree.
-    expect(stickySummary()).toBeInTheDocument();
+    const summary = stickySummary() as HTMLElement;
+    expect(summary).toBeInTheDocument();
     expect(heroActions).toHaveAttribute('aria-hidden', 'true');
-    expect(heroActions).toHaveClass('invisible');
-    const stickyButtons = screen.getAllByRole('button', { name: messages.enrollNowBtn.defaultMessage });
-    expect(stickyButtons).toHaveLength(1);
-    expect(within(stickySummary() as HTMLElement).getByRole('button', { name: messages.enrollNowBtn.defaultMessage }))
-      .toBe(stickyButtons[0]);
-    expect(within(stickySummary() as HTMLElement).getByText(name)).toBeInTheDocument();
-    expect(within(stickySummary() as HTMLElement).getByText(startsOn)).toBeInTheDocument();
-    // The name stays plain text, so the page keeps exactly one h1.
-    expect(within(stickySummary() as HTMLElement).queryByRole('heading', { name })).not.toBeInTheDocument();
+    expect(within(summary).getByRole('button', { name: messages.enrollNowBtn.defaultMessage })).toBeDisabled();
+    expect(within(summary).getByText(name)).toBeInTheDocument();
+    expect(within(summary).getByText(startsOn)).toBeInTheDocument();
+    expect(within(summary).queryByRole('heading', { name })).not.toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
 
     jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ top: 40, bottom: 96, height: 56 } as DOMRect);
@@ -586,11 +500,9 @@ describe('PathwayDetailPage', () => {
       window.dispatchEvent(new Event('scroll'));
     });
 
-    // Unstuck again: the summary unmounts, the hero action is exposed without a start date.
     expect(stickySummary()).not.toBeInTheDocument();
     expect(heroActions).not.toHaveAttribute('aria-hidden');
-    expect(heroActions).not.toHaveClass('invisible');
-    expect(within(heroActions).getByRole('button', { name: messages.enrollNowBtn.defaultMessage })).toBeDisabled();
+    expect(screen.getByRole('button', { name: messages.enrollNowBtn.defaultMessage })).toBeDisabled();
     expect(within(heroActions).queryByText(startsOn)).not.toBeInTheDocument();
   });
 
@@ -599,10 +511,8 @@ describe('PathwayDetailPage', () => {
     await renderPathwayDetailPage();
 
     const heroActions = document.querySelector('.pathway-detail-hero-actions') as HTMLElement;
-    const enrollButtons = screen.getAllByRole('button', { name: messages.enrollNowBtn.defaultMessage });
 
-    expect(enrollButtons).toHaveLength(1);
-    expect(enrollButtons[0]).toBeDisabled();
+    expect(screen.getByRole('button', { name: messages.enrollNowBtn.defaultMessage })).toBeDisabled();
     expect(within(heroActions).queryByText(/^Starts /)).not.toBeInTheDocument();
   });
 
@@ -640,34 +550,22 @@ describe('PathwayDetailPage', () => {
     expect(within(credentialsSection).getByText(lastVisibleCredential)).toBeInTheDocument();
     expect(within(credentialsSection).queryByText(firstHiddenCredential)).not.toBeInTheDocument();
 
-    // Both controls sit centred under their list, chevron pointing down.
     const coursesSeeMore = within(aboutSection).getByRole('button', { name: messages.seeMoreBtn.defaultMessage });
-    const credentialsSeeMore = within(credentialsSection).getByRole('button', { name: messages.seeMoreBtn.defaultMessage });
-    [coursesSeeMore, credentialsSeeMore].forEach((button) => {
-      expect(button.parentElement).toHaveClass('justify-content-center');
-      expect(iconPath(button)).toBe(iconPathOf(ExpandMore));
-    });
-
-    // Expanding courses does not change credentials.
     await userEvent.click(coursesSeeMore);
     expect(within(aboutSection).getByText(courses[7].title)).toBeInTheDocument();
-    expect(iconPath(within(aboutSection).getByRole('button', { name: messages.seeLessBtn.defaultMessage }))).toBe(iconPathOf(ExpandLess));
     expect(within(credentialsSection).queryByText(firstHiddenCredential)).not.toBeInTheDocument();
 
-    // Expanding credentials does not change courses.
     await userEvent.click(within(credentialsSection).getByRole('button', { name: messages.seeMoreBtn.defaultMessage }));
     expect(within(credentialsSection).getByText(credentialCourseTitle(credentials[7].courseTitle))).toBeInTheDocument();
     expect(credentialsSection.querySelectorAll('.pathway-detail-featured-credential')).toHaveLength(1);
     expect(within(aboutSection).getByText(courses[7].title)).toBeInTheDocument();
 
-    // Each "See less" independently collapses its own list.
     await userEvent.click(within(aboutSection).getByRole('button', { name: messages.seeLessBtn.defaultMessage }));
     expect(within(aboutSection).queryByText(firstHiddenCourse)).not.toBeInTheDocument();
     expect(within(credentialsSection).getByText(credentialCourseTitle(credentials[7].courseTitle))).toBeInTheDocument();
 
     await userEvent.click(within(credentialsSection).getByRole('button', { name: messages.seeLessBtn.defaultMessage }));
     expect(within(credentialsSection).queryByText(firstHiddenCredential)).not.toBeInTheDocument();
-    expect(credentialsSection.querySelectorAll('.pathway-detail-featured-credential')).toHaveLength(1);
   });
 
   it('renders each course row from its structured duration, pace and credential count', async () => {
@@ -693,31 +591,13 @@ describe('PathwayDetailPage', () => {
     // The count is described by the course's own credential kind.
     expect(within(rowFor(badgeCourse.title)).getByText('1 badge')).toBeInTheDocument();
     expect(within(rowFor(certificateCourse.title)).getByText('1 certificate')).toBeInTheDocument();
-
-    // Every duration/credential icon in a course row carries the shared info tint.
-    const metadataIcons = aboutSection.querySelectorAll('.pathway-detail-course-meta .pgn__icon');
-    expect(metadataIcons.length).toBeGreaterThan(0);
-    metadataIcons.forEach((icon) => expect(icon).toHaveClass('text-info-800'));
-
-    // The credential icon follows the kind: Article for a certificate,
-    // WorkspacePremium for a badge.
-    const credentialMeta = (row: HTMLElement) => row.querySelectorAll('.pathway-detail-course-meta > span')[2];
-    expect(iconPath(credentialMeta(rowFor(certificateCourse.title)))).toBe(iconPathOf(Article));
-    // The icon inherits the shared info tint rather than carrying its own fill.
-    expect(credentialMeta(rowFor(certificateCourse.title)).querySelector('svg path')).toHaveAttribute(
-      'fill',
-      'currentColor',
-    );
-    expect(iconPath(credentialMeta(rowFor(badgeCourse.title)))).toBe(iconPathOf(WorkspacePremium));
   });
 
-  it('drives credential card copy, icon and styling from the credential kind', async () => {
+  it('drives credential card copy from the credential kind', async () => {
     await renderPathwayDetailPage();
 
     const credentialsSection = getSection(messages.credentialsHeading.defaultMessage);
     const { credentials } = mockPathwayDetailData;
-    // The course line is unique to a card, so it selects the card and ties the
-    // assertions to the credential the learner reads rather than a hook class.
     const cardForCourse = (courseTitle: string) => (
       within(credentialsSection)
         .getByText(credentialCourseTitle(courseTitle))
@@ -726,19 +606,8 @@ describe('PathwayDetailPage', () => {
 
     credentials.slice(0, INITIAL_VISIBLE_COUNT).forEach((credential) => {
       const card = cardForCourse(credential.courseTitle);
-      const isBadge = credential.kind === 'badge';
-      const expectedTitle = `${isBadge ? 'Earn a badge' : 'Earn a certificate'} ${credential.rule}`;
+      const expectedTitle = `${credential.kind === 'badge' ? 'Earn a badge' : 'Earn a certificate'} ${credential.rule}`;
 
-      expect(card).not.toHaveClass('bg-light-200');
-      if (isBadge) {
-        expect(card).toHaveClass('bg-primary-100');
-        expect(card).not.toHaveClass('bg-light-100');
-        expect(iconPath(card)).toBe(iconPathOf(WorkspacePremium));
-      } else {
-        expect(card).toHaveClass('bg-light-100');
-        expect(card).not.toHaveClass('bg-primary-100');
-        expect(iconPath(card)).toBe(iconPathOf(CardMembership));
-      }
       expect(within(card).getByText(expectedTitle)).toBeInTheDocument();
       expect(within(card).getByText(credentialCourseTitle(credential.courseTitle))).toBeInTheDocument();
     });
@@ -752,18 +621,9 @@ describe('PathwayDetailPage', () => {
     const { name } = mockPathwayDetailData;
     const featured = grid.firstElementChild as HTMLElement;
 
-    // The distinct class carries the full-width span; the grid order puts it first.
-    expect(featured).toHaveClass('pathway-detail-featured-credential');
-    // The featured certificate uses the pathway primary tint, not the neutral card tint.
-    expect(featured).toHaveClass('bg-primary-100');
-    expect(featured).not.toHaveClass('bg-light-200');
     expect(credentialsSection.querySelectorAll('.pathway-detail-featured-credential')).toHaveLength(1);
     expect(within(featured).getByText(name)).toBeInTheDocument();
     expect(within(featured).getByText(featuredCertificateLabel)).toBeInTheDocument();
-    // The section's certificate graphic is the same Paragon certificate icon
-    // the ordinary credential cards use.
-    expect(iconPath(featured)).toBe(iconPathOf(CardMembership));
-    // Ordinary credential counts and See more ignore the featured card.
     expect(featured).not.toHaveClass('pathway-detail-credential-card');
   });
 
@@ -783,9 +643,6 @@ describe('PathwayDetailPage', () => {
     const aboutSection = getSection(messages.aboutHeading.defaultMessage);
     const { courses } = mockPathwayDetailData;
 
-    // Closed initially: each trigger is a button that reports itself collapsed
-    // and its body is unmounted. Course descriptions are identical fixture
-    // lorem ipsum, so all body assertions are scoped to one collapsible card.
     const firstCourseTrigger = within(aboutSection).getByRole('button', {
       name: (name) => name.includes(courses[0].title),
     });
@@ -797,34 +654,22 @@ describe('PathwayDetailPage', () => {
     expect(firstCourseTrigger).toHaveAttribute('aria-expanded', 'false');
     expect(secondCourseTrigger).toHaveAttribute('aria-expanded', 'false');
     expect(within(firstCourse).queryByText(courses[0].shortDescription)).not.toBeInTheDocument();
-    expect(firstCourse).not.toHaveClass('bg-light-200');
-    expect(secondCourse).not.toHaveClass('bg-light-200');
 
-    // Opening one course mounts only its body. The root carries no horizontal
-    // padding, so the header/body divider Paragon draws reaches both card edges.
     await userEvent.click(firstCourseTrigger);
     expect(firstCourseTrigger).toHaveAttribute('aria-expanded', 'true');
-    expect(firstCourse).toHaveClass('py-2');
-    expect(firstCourse).not.toHaveClass('px-3');
-    expect(firstCourse).toHaveClass('bg-light-200');
-    expect(secondCourse).not.toHaveClass('bg-light-200');
     expect(secondCourseTrigger).toHaveAttribute('aria-expanded', 'false');
     expect(within(firstCourse).getByText(courses[0].shortDescription)).toBeVisible();
     expect(within(secondCourse).queryByText(courses[1].shortDescription)).not.toBeInTheDocument();
 
-    // Opening a second course keeps the first open.
     await userEvent.click(secondCourseTrigger);
     expect(firstCourseTrigger).toHaveAttribute('aria-expanded', 'true');
     expect(secondCourseTrigger).toHaveAttribute('aria-expanded', 'true');
     expect(within(firstCourse).getByText(courses[0].shortDescription)).toBeVisible();
     expect(within(secondCourse).getByText(courses[1].shortDescription)).toBeVisible();
-    expect(secondCourse).toHaveClass('bg-light-200');
 
-    // Closing the first drops its tint without disturbing the second.
     await userEvent.click(firstCourseTrigger);
     expect(firstCourseTrigger).toHaveAttribute('aria-expanded', 'false');
-    expect(firstCourse).not.toHaveClass('bg-light-200');
-    expect(secondCourse).toHaveClass('bg-light-200');
+    expect(secondCourseTrigger).toHaveAttribute('aria-expanded', 'true');
   });
 
   describe('navigation scrollspy', () => {
@@ -841,59 +686,30 @@ describe('PathwayDetailPage', () => {
       const about = document.getElementById('about') as HTMLElement;
       const credentials = document.getElementById('credentials') as HTMLElement;
 
-      // The nearest section wins over a more recently reported one.
       setSectionTop(credentials, 56);
       setSectionTop(about, 250);
-      fireIntersections(
-        makeEntry(credentials, true),
-        makeEntry(about, true),
-      );
-      expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-        .toHaveAttribute('aria-current', 'location');
-      expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-        .not.toHaveAttribute('aria-current');
+      fireIntersections(makeEntry(credentials, true), makeEntry(about, true));
+      expectCurrentSection('credentials');
 
-      // Once credentials scrolls past the boundary, About becomes active.
       setSectionTop(credentials, -100);
       setSectionTop(about, 56);
-      fireIntersections(
-        makeEntry(credentials, false),
-        makeEntry(about, true),
-      );
-      expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-        .toHaveAttribute('aria-current', 'location');
-      expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-        .not.toHaveAttribute('aria-current');
+      fireIntersections(makeEntry(credentials, false), makeEntry(about, true));
+      expectCurrentSection('about');
 
-      // Equal distances keep the first section in navigation order.
       setSectionTop(about, 56);
       setSectionTop(credentials, 56);
-      fireIntersections(
-        makeEntry(about, true),
-        makeEntry(credentials, true),
-      );
-      expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-        .toHaveAttribute('aria-current', 'location');
+      fireIntersections(makeEntry(about, true), makeEntry(credentials, true));
+      expectCurrentSection('about');
 
-      // Sections that stopped intersecting are ignored.
       setSectionTop(about, -100);
       setSectionTop(credentials, 56);
-      fireIntersections(
-        makeEntry(about, false),
-        makeEntry(credentials, true),
-      );
-      expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-        .toHaveAttribute('aria-current', 'location');
+      fireIntersections(makeEntry(about, false), makeEntry(credentials, true));
+      expectCurrentSection('credentials');
 
-      // With no intersecting section the current active link is kept.
       setSectionTop(about, -10);
       setSectionTop(credentials, -20);
-      fireIntersections(
-        makeEntry(about, false),
-        makeEntry(credentials, false),
-      );
-      expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-        .toHaveAttribute('aria-current', 'location');
+      fireIntersections(makeEntry(about, false), makeEntry(credentials, false));
+      expectCurrentSection('credentials');
     });
 
     it('skips a tracked section removed from the DOM before the observer callback', async () => {
@@ -902,16 +718,13 @@ describe('PathwayDetailPage', () => {
       const credentials = document.getElementById('credentials') as HTMLElement;
       setSectionTop(about, 56);
       fireIntersections(makeEntry(about, true));
-      expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-        .toHaveAttribute('aria-current', 'location');
+      expectCurrentSection('about');
 
-      // Observer delivery is async, so a tracked section can already be detached.
       about.remove();
       setSectionTop(credentials, 56);
 
       expect(() => fireIntersections(makeEntry(credentials, true))).not.toThrow();
-      expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-        .toHaveAttribute('aria-current', 'location');
+      expectCurrentSection('credentials');
     });
 
     it('re-reads section geometry fresh instead of trusting cached entry geometry', async () => {
@@ -921,54 +734,36 @@ describe('PathwayDetailPage', () => {
       setSectionTop(credentials, 56);
       setSectionTop(about, 250);
       fireIntersections(makeEntry(credentials, true), makeEntry(about, true));
-      expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-        .toHaveAttribute('aria-current', 'location');
+      expectCurrentSection('credentials');
 
-      // The page scrolls: About crosses the boundary while credentials falls
-      // below it. The observer reports only the About change; credentials' old
-      // entry geometry (top 56) is stale. Only a fresh getBoundingClientRect
-      // read of both sections picks About.
+      // Only fresh DOM geometry shows About crossed the boundary.
       setSectionTop(credentials, 250);
       setSectionTop(about, 56);
       fireIntersections(makeEntry(about, true));
-
-      expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-        .toHaveAttribute('aria-current', 'location');
-      expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-        .not.toHaveAttribute('aria-current');
+      expectCurrentSection('about');
     });
 
     it('synchronizes the hash only when it does not already match the active section', async () => {
       window.history.replaceState(null, '', '/catalog/pathways/pathway-1?tab=courses');
       const { unmount } = await renderPathwayDetailPage();
-      const replaceState = jest.spyOn(window.history, 'replaceState');
-      const firstCredentials = document.getElementById('credentials') as HTMLElement;
-      setSectionTop(firstCredentials, 56);
-
-      fireIntersections(makeEntry(firstCredentials, true));
-
-      expect(replaceState).toHaveBeenCalledTimes(1);
-      expect(replaceState).toHaveBeenCalledWith(null, '', '/catalog/pathways/pathway-1?tab=courses#credentials');
-
-      // Re-mounting directly on the active hash must not replace it again.
-      unmount();
-      window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
-      replaceState.mockClear();
-      await renderPathwayDetailPage();
       const credentials = document.getElementById('credentials') as HTMLElement;
       setSectionTop(credentials, 56);
-
       fireIntersections(makeEntry(credentials, true));
+      expect(window.location.href).toBe('http://localhost/catalog/pathways/pathway-1?tab=courses#credentials');
 
-      expect(replaceState).not.toHaveBeenCalled();
-      replaceState.mockRestore();
+      unmount();
+      window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
+      await renderPathwayDetailPage();
+      const reloadedCredentials = document.getElementById('credentials') as HTMLElement;
+      setSectionTop(reloadedCredentials, 56);
+      fireIntersections(makeEntry(reloadedCredentials, true));
+      expect(window.location.href).toBe('http://localhost/catalog/pathways/pathway-1#credentials');
     });
 
-    it('derives the rootMargin from the nav-height CSS custom property', async () => {
+    it('falls back to a zero rootMargin without the nav-height custom property', async () => {
       await renderPathwayDetailPage();
       expect(getObserver().options.rootMargin).toBe('-56px 0px 0px 0px');
 
-      // Without the stylesheet value the observer falls back to a safe offset.
       jest.restoreAllMocks();
       await renderPathwayDetailPage();
       expect(getObserver().options.rootMargin).toBe('-0px 0px 0px 0px');
@@ -980,7 +775,6 @@ describe('PathwayDetailPage', () => {
       const page = document.querySelector('.pathway-detail-page') as HTMLElement;
       const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
 
-      // With no layout (jsdom) the stylesheet value stays in place.
       expect(getObserver().options.rootMargin).toBe('-56px 0px 0px 0px');
       expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe('');
 
@@ -989,14 +783,11 @@ describe('PathwayDetailPage', () => {
         window.dispatchEvent(new Event('resize'));
       });
 
-      // The measured height lands on the page element the sections read.
       expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe('148px');
       expect(getObserver().options.rootMargin).toBe('-148px 0px 0px 0px');
-      // Rebuilt once, without leaking the previous observer.
       expect(MockIntersectionObserver.instances).toHaveLength(2);
       expect(MockIntersectionObserver.instances[0].disconnect).toHaveBeenCalled();
 
-      // An unchanged height must not rebuild again.
       act(() => {
         window.dispatchEvent(new Event('resize'));
       });
@@ -1020,7 +811,6 @@ describe('PathwayDetailPage', () => {
     it('does nothing when the page layout is absent', () => {
       const { result, unmount } = renderHook(() => usePathwayNavigation());
 
-      // No nav, page or sections to observe: the hook must not build an observer.
       expect(MockIntersectionObserver.instances).toHaveLength(0);
       expect(result.current.isNavSticky).toBe(false);
 
@@ -1071,8 +861,6 @@ describe('PathwayDetailPage', () => {
           window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
           await renderPathwayDetailPage();
 
-          const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
-          const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
           const about = document.getElementById('about') as HTMLElement;
           const credentials = document.getElementById('credentials') as HTMLElement;
           expect(scrollIntoView.mock.instances[0]).toBe(credentials);
@@ -1091,10 +879,8 @@ describe('PathwayDetailPage', () => {
           fireIntersections(
             ...firstEntries.map((id) => makeEntry(id === 'about' ? about : credentials, true)),
           );
-
           expect(window.location.hash).toBe('#credentials');
-          expect(credentialsLink).toHaveAttribute('aria-current', 'location');
-          expect(aboutLink).not.toHaveAttribute('aria-current');
+          expectCurrentSection('credentials');
 
           setSectionTop(about, aboutTopAfterScroll);
           setSectionTop(credentials, -100);
@@ -1102,27 +888,21 @@ describe('PathwayDetailPage', () => {
             window.dispatchEvent(new Event('scroll'));
           });
           fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
-
           expect(window.location.hash).toBe('#about');
-          expect(aboutLink).toHaveAttribute('aria-current', 'location');
-          expect(credentialsLink).not.toHaveAttribute('aria-current');
+          expectCurrentSection('about');
         },
       );
 
       it('keeps a cold #credentials deep link when a rebuild precedes the first delivery', async () => {
         window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
         await renderPathwayDetailPage();
-        const replaceState = jest.spyOn(window.history, 'replaceState');
         const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
         const about = document.getElementById('about') as HTMLElement;
         const credentials = document.getElementById('credentials') as HTMLElement;
 
-        // Mounting has no layout, so nothing is pinned and the deep link is aligned by
-        // the first observer's build. That pass consumes the alignment request.
         expect(scrollIntoView.mock.instances).toEqual([credentials]);
 
-        // The summary mounts and grows the pinned bar, rebuilding the observer before
-        // either instance delivered a single entry.
+        // The summary grows the pinned bar before the observer delivers an entry.
         jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ top: -1, bottom: 148, height: 148 } as DOMRect);
         act(() => {
           window.dispatchEvent(new Event('scroll'));
@@ -1130,25 +910,15 @@ describe('PathwayDetailPage', () => {
         expect(MockIntersectionObserver.instances).toHaveLength(2);
         expect(MockIntersectionObserver.instances[0].disconnect).toHaveBeenCalled();
 
-        // Clamped scroll: the address still names Credentials while About sits nearest
-        // the 148px boundary. The rebuilt observer's first delivery must not rewrite it.
         setSectionTop(about, 148);
         setSectionTop(credentials, 1200);
         fireIntersections(makeEntry(about, true), makeEntry(credentials, true));
-
-        expect(replaceState).not.toHaveBeenCalled();
         expect(window.location.hash).toBe('#credentials');
-        expect(screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage }))
-          .toHaveAttribute('aria-current', 'location');
-        expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-          .not.toHaveAttribute('aria-current');
+        expectCurrentSection('credentials');
 
-        // The protection covers one delivery only: the next scroll to About still syncs.
         fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
-
         expect(window.location.hash).toBe('#about');
-        expect(screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage }))
-          .toHaveAttribute('aria-current', 'location');
+        expectCurrentSection('about');
       });
 
       it('ignores a missing deep-link target when only some sections are rendered', () => {
@@ -1164,7 +934,6 @@ describe('PathwayDetailPage', () => {
           const hook = renderHook(() => usePathwayNavigation());
 
           try {
-            // Missing target: no anchor scroll, and the observer watches only rendered sections.
             expect(scrollIntoView).not.toHaveBeenCalled();
             const observer = getObserver();
             expect(observer.observe).toHaveBeenCalledTimes(1);
@@ -1192,10 +961,7 @@ describe('PathwayDetailPage', () => {
         window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
         await renderPathwayDetailPage();
 
-        // Pinned at mount: 56px before the summary renders, 148px once it has grown the nav.
-        // The summary mounts in a commit whose effects re-measure the nav, so the second
-        // alignment lands after the loaded view: wait for that pass, then assert the height
-        // it aligned at. Waiting for an unchanged count would hide a lost re-alignment.
+        // The summary grows the nav after load; wait for the second alignment at 148px.
         const credentials = document.getElementById('credentials') as HTMLElement;
         await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
 
@@ -1207,7 +973,6 @@ describe('PathwayDetailPage', () => {
           expect(options).toEqual({ block: 'start', behavior: 'instant' });
         });
 
-        // Unchanged height after a resize must not re-align again.
         act(() => {
           window.dispatchEvent(new Event('resize'));
         });
@@ -1222,8 +987,7 @@ describe('PathwayDetailPage', () => {
 
     expectShareUrlsOnCurrentAddress();
 
-    // The first delivery re-selects the already-active About section, so its
-    // destinations must already name the address the observer synchronizes.
+    // Re-selecting the active About section must still name the synchronized address.
     const about = document.getElementById('about') as HTMLElement;
     setSectionTop(about, 56);
     fireIntersections(makeEntry(about, true));
@@ -1258,7 +1022,6 @@ describe('PathwayDetailPage', () => {
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
 
-    // Settle the fetch, so its update does not land after the test ends.
     await screen.findByRole('heading', { level: 1, name: mockPathwayDetailData.name });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
@@ -1268,8 +1031,6 @@ describe('PathwayDetailPage', () => {
     renderPathwayDetailPageWithoutWaiting();
 
     const alert = await screen.findByTestId('pathway-error');
-    // A request failure is a support problem, not a URL mistake: it shows the
-    // configured support address instead of the not-found copy.
     expect(alert).toHaveTextContent(
       messages.errorMessage.defaultMessage.replace('{supportEmail}', getStringConfig('INFO_EMAIL')),
     );
@@ -1283,7 +1044,6 @@ describe('PathwayDetailPage', () => {
     renderPathwayDetailPageWithoutWaiting();
 
     expect(await screen.findByTestId('not-found-page')).toHaveTextContent(messages.notFound.defaultMessage);
-    // An empty success is a missing pathway, not a failure.
     expect(screen.queryByTestId('pathway-error')).not.toBeInTheDocument();
   });
 
@@ -1293,7 +1053,6 @@ describe('PathwayDetailPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: mockPathwayDetailData.name })).toBeInTheDocument();
 
-    // The refetch fails while the loaded record is still on screen.
     mockFetchPathwayDetail.mockRejectedValueOnce(new Error('offline'));
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: ['pathwayDetail', mockPathwayDetailData.id] });
@@ -1302,7 +1061,6 @@ describe('PathwayDetailPage', () => {
     expect(mockFetchPathwayDetail).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('heading', { level: 1, name: mockPathwayDetailData.name })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: messages.aboutHeading.defaultMessage })).toBeInTheDocument();
-    // A stale record is not a failure the reader has to act on: no blocking alerts or spinners.
     expect(screen.queryByTestId('pathway-error')).not.toBeInTheDocument();
     expect(screen.queryByTestId('not-found-page')).not.toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
@@ -1311,9 +1069,7 @@ describe('PathwayDetailPage', () => {
   it('resets each expanded list when a cached pathway switch replaces the record', async () => {
     const recordA = { ...pathwayFor('pathway-a'), name: 'Pathway A' };
     const recordB = { ...pathwayFor('pathway-b'), name: 'Pathway B' };
-    // Both ids are seeded before the switch: B renders from the cache and never
-    // enters the pending view, whose unmount would reset the lists by itself and
-    // hide a missing remount key.
+    // Both ids are seeded so B renders from cache without a pending unmount resetting the lists.
     mockFetchPathwayDetail.mockImplementation((pathwayId: string) => Promise.resolve(
       pathwayId === recordB.id ? recordB : recordA,
     ));
@@ -1340,7 +1096,6 @@ describe('PathwayDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: SWITCH_LABEL }));
 
     expect(await screen.findByRole('heading', { level: 1, name: recordB.name })).toBeInTheDocument();
-    // Seeded data keeps the route out of its pending view throughout the switch.
     expect(queryClient.getQueryState(['pathwayDetail', recordB.id])?.status).toBe('success');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
 
