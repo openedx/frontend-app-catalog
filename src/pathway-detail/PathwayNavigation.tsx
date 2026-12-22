@@ -65,10 +65,11 @@ export const PathwayNavigation = ({
               className="text-nowrap"
               aria-current={activeSection === id ? 'location' : undefined}
               onClick={(event) => {
-                // Modified click follows the link natively; don't select or rewrite hash.
+                // Modified clicks stay native; unmodified clicks are handled by the page.
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                   return;
                 }
+                event.preventDefault();
                 onSelectSection(id);
               }}
             >

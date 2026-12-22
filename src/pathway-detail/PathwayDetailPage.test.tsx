@@ -165,31 +165,6 @@ const renderCachedPathwaySwitch = (queryClient: QueryClient, fromId: string, toI
   </IntlProvider>,
 );
 
-/** Records observer instances so tests can drive callbacks with crafted entries. */
-class MockIntersectionObserver {
-  callback: IntersectionObserverCallback;
-
-  options: IntersectionObserverInit;
-
-  observe = jest.fn();
-
-  unobserve = jest.fn();
-
-  disconnect = jest.fn();
-
-  static instances: MockIntersectionObserver[] = [];
-
-  constructor(callback: IntersectionObserverCallback, options: IntersectionObserverInit) {
-    this.callback = callback;
-    this.options = options;
-    MockIntersectionObserver.instances.push(this);
-  }
-}
-
-const getObserver = () => (
-  MockIntersectionObserver.instances[MockIntersectionObserver.instances.length - 1]
-);
-
 // jsdom cannot resolve stylesheet custom properties; emulate the fallback value.
 const mockNavHeight = (height: string) => {
   const realGetComputedStyle = window.getComputedStyle.bind(window);
@@ -214,14 +189,37 @@ const setSectionTop = (target: HTMLElement, top: number) => {
   jest.spyOn(target, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect);
 };
 
-const makeEntry = (target: HTMLElement, isIntersecting: boolean): IntersectionObserverEntry => ({
-  target,
-  isIntersecting,
-} as unknown as IntersectionObserverEntry);
+const fireWindowEvent = (type: 'scroll' | 'resize') => {
+  act(() => {
+    window.dispatchEvent(new Event(type));
+  });
+};
 
-const fireIntersections = (...entries: IntersectionObserverEntry[]) => {
-  const observer = getObserver();
-  act(() => observer.callback(entries, observer as unknown as IntersectionObserver));
+const installPageMetrics = (scrollY: number, innerHeight: number, scrollHeight: number) => {
+  const originals = [
+    [window, 'innerHeight', Object.getOwnPropertyDescriptor(window, 'innerHeight')],
+    [window, 'scrollY', Object.getOwnPropertyDescriptor(window, 'scrollY')],
+    [
+      document.documentElement,
+      'scrollHeight',
+      Object.getOwnPropertyDescriptor(document.documentElement, 'scrollHeight'),
+    ],
+  ] as const;
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: innerHeight });
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: scrollY });
+  Object.defineProperty(document.documentElement, 'scrollHeight', {
+    configurable: true,
+    value: scrollHeight,
+  });
+  return () => {
+    originals.forEach(([target, property, descriptor]) => {
+      if (descriptor) {
+        Object.defineProperty(target, property, descriptor);
+      } else {
+        Reflect.deleteProperty(target, property);
+      }
+    });
+  };
 };
 
 const installScrollIntoViewMock = () => {
@@ -252,11 +250,6 @@ describe('PathwayDetailPage', () => {
     mockCertificateLabel = undefined;
     mockStart = undefined;
     window.history.replaceState(null, '', `/catalog/pathways/${mockPathwayDetailData.id}`);
-    MockIntersectionObserver.instances = [];
-    Object.defineProperty(globalThis, 'IntersectionObserver', {
-      writable: true,
-      value: MockIntersectionObserver,
-    });
   });
 
   it('sets the document title to the pathway name and the configured site name', async () => {
@@ -287,8 +280,6 @@ describe('PathwayDetailPage', () => {
     // A route with no id never starts a query, so nothing is fetched or pending.
     expect(mockFetchPathwayDetail).not.toHaveBeenCalled();
     expect(document.querySelector('.pathway-detail-nav')).not.toBeInTheDocument();
-    // The hook exits before observing anything: there is no page layout to drive.
-    expect(MockIntersectionObserver.instances).toHaveLength(0);
     // Navigation derives from the address; a route with no pathway never rewrites it.
     expect(window.location.href).toBe(address);
     unmount();
@@ -382,7 +373,7 @@ describe('PathwayDetailPage', () => {
     expect(phrase.parentElement).toHaveTextContent('Complete this 1 course in any order');
   });
 
-  it('marks the initial navigation item from the URL before the observer runs', async () => {
+  it('marks the initial navigation item from the URL', async () => {
     const { unmount } = await renderPathwayDetailPage();
 
     expect(sectionLink('about')).toHaveClass('active');
@@ -395,28 +386,6 @@ describe('PathwayDetailPage', () => {
 
     expect(sectionLink('credentials')).toHaveClass('active');
     expectCurrentSection('credentials');
-  });
-
-  it('keeps a single active tab when the scrollspy moves off a clicked section', async () => {
-    await renderPathwayDetailPage();
-
-    const aboutLink = sectionLink('about');
-    const credentialsLink = sectionLink('credentials');
-    const aboutSection = document.getElementById('about') as HTMLElement;
-    const credentialsSection = document.getElementById('credentials') as HTMLElement;
-
-    await userEvent.click(credentialsLink);
-    expect(credentialsLink).toHaveClass('active');
-
-    setSectionTop(aboutSection, 240);
-    setSectionTop(credentialsSection, 900);
-    fireIntersections(makeEntry(aboutSection, true), makeEntry(credentialsSection, true));
-
-    expectCurrentSection('about');
-    expect(aboutLink).toHaveClass('active');
-    expect(credentialsLink).not.toHaveClass('active');
-    const sectionNav = screen.getByRole('navigation', { name: messages.sectionsNavLabel.defaultMessage });
-    expect(within(sectionNav).getAllByRole('link', { current: 'location' })).toHaveLength(1);
   });
 
   it('leaves a modified tab click to the browser instead of selecting the section', () => {
@@ -672,7 +641,7 @@ describe('PathwayDetailPage', () => {
     expect(secondCourseTrigger).toHaveAttribute('aria-expanded', 'true');
   });
 
-  describe('navigation scrollspy', () => {
+  describe('navigation', () => {
     beforeEach(() => {
       mockNavHeight('56px');
     });
@@ -681,140 +650,150 @@ describe('PathwayDetailPage', () => {
       jest.restoreAllMocks();
     });
 
-    it('picks the active section nearest the boundary with deterministic tie-breaking', async () => {
+    it('keeps a single active tab when scrolling moves off a clicked section', async () => {
       await renderPathwayDetailPage();
+      const aboutLink = sectionLink('about');
+      const credentialsLink = sectionLink('credentials');
       const about = document.getElementById('about') as HTMLElement;
       const credentials = document.getElementById('credentials') as HTMLElement;
 
-      setSectionTop(credentials, 56);
-      setSectionTop(about, 250);
-      fireIntersections(makeEntry(credentials, true), makeEntry(about, true));
+      await userEvent.click(credentialsLink);
       expectCurrentSection('credentials');
 
-      setSectionTop(credentials, -100);
       setSectionTop(about, 56);
-      fireIntersections(makeEntry(credentials, false), makeEntry(about, true));
+      setSectionTop(credentials, 800);
+      fireWindowEvent('scroll');
+
       expectCurrentSection('about');
+      expect(aboutLink).toHaveClass('active');
+      expect(credentialsLink).not.toHaveClass('active');
+      const sectionNav = screen.getByRole('navigation', { name: messages.sectionsNavLabel.defaultMessage });
+      expect(within(sectionNav).getAllByRole('link', { current: 'location' })).toHaveLength(1);
+    });
+
+    it('tracks scroll position within subpixel tolerance without adding history entries', async () => {
+      window.history.replaceState(null, '', '/catalog/pathways/pathway-1?tab=courses');
+      await renderPathwayDetailPage();
+      const about = document.getElementById('about') as HTMLElement;
+      const credentials = document.getElementById('credentials') as HTMLElement;
+      const replaceState = jest.spyOn(window.history, 'replaceState');
+      const historyLength = window.history.length;
 
       setSectionTop(about, 56);
-      setSectionTop(credentials, 56);
-      fireIntersections(makeEntry(about, true), makeEntry(credentials, true));
+      setSectionTop(credentials, 800);
+      fireWindowEvent('scroll');
       expectCurrentSection('about');
+      expect(window.location.href).toBe('http://localhost/catalog/pathways/pathway-1?tab=courses#about');
+      expect(replaceState).toHaveBeenCalledTimes(1);
+      expectShareUrlsOnCurrentAddress();
+
+      // 0.3px below the 56px nav still counts; just beyond the 1px tolerance stays About.
+      setSectionTop(credentials, 57.3);
+      fireWindowEvent('scroll');
+      expectCurrentSection('about');
+      expect(replaceState).toHaveBeenCalledTimes(1);
 
       setSectionTop(about, -100);
-      setSectionTop(credentials, 56);
-      fireIntersections(makeEntry(about, false), makeEntry(credentials, true));
+      setSectionTop(credentials, 56.3);
+      fireWindowEvent('scroll');
       expectCurrentSection('credentials');
-
-      setSectionTop(about, -10);
-      setSectionTop(credentials, -20);
-      fireIntersections(makeEntry(about, false), makeEntry(credentials, false));
-      expectCurrentSection('credentials');
-    });
-
-    it('skips a tracked section removed from the DOM before the observer callback', async () => {
-      await renderPathwayDetailPage();
-      const about = document.getElementById('about') as HTMLElement;
-      const credentials = document.getElementById('credentials') as HTMLElement;
-      setSectionTop(about, 56);
-      fireIntersections(makeEntry(about, true));
-      expectCurrentSection('about');
-
-      about.remove();
-      setSectionTop(credentials, 56);
-
-      expect(() => fireIntersections(makeEntry(credentials, true))).not.toThrow();
-      expectCurrentSection('credentials');
-    });
-
-    it('re-reads section geometry fresh instead of trusting cached entry geometry', async () => {
-      await renderPathwayDetailPage();
-      const about = document.getElementById('about') as HTMLElement;
-      const credentials = document.getElementById('credentials') as HTMLElement;
-      setSectionTop(credentials, 56);
-      setSectionTop(about, 250);
-      fireIntersections(makeEntry(credentials, true), makeEntry(about, true));
-      expectCurrentSection('credentials');
-
-      // Only fresh DOM geometry shows About crossed the boundary.
-      setSectionTop(credentials, 250);
-      setSectionTop(about, 56);
-      fireIntersections(makeEntry(about, true));
-      expectCurrentSection('about');
-    });
-
-    it('synchronizes the hash only when it does not already match the active section', async () => {
-      window.history.replaceState(null, '', '/catalog/pathways/pathway-1?tab=courses');
-      const { unmount } = await renderPathwayDetailPage();
-      const credentials = document.getElementById('credentials') as HTMLElement;
-      setSectionTop(credentials, 56);
-      fireIntersections(makeEntry(credentials, true));
       expect(window.location.href).toBe('http://localhost/catalog/pathways/pathway-1?tab=courses#credentials');
+      expect(replaceState).toHaveBeenCalledTimes(2);
+      expectShareUrlsOnCurrentAddress();
 
-      unmount();
-      window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
-      await renderPathwayDetailPage();
-      const reloadedCredentials = document.getElementById('credentials') as HTMLElement;
-      setSectionTop(reloadedCredentials, 56);
-      fireIntersections(makeEntry(reloadedCredentials, true));
-      expect(window.location.href).toBe('http://localhost/catalog/pathways/pathway-1#credentials');
+      fireWindowEvent('scroll');
+      expect(replaceState).toHaveBeenCalledTimes(2);
+      expect(window.history.length).toBe(historyLength);
     });
 
-    it('falls back to a zero rootMargin without the nav-height custom property', async () => {
+    it('does not rewrite the URL when the active section already matches the hash', async () => {
+      window.history.replaceState(null, '', '/catalog/pathways/pathway-1?tab=courses#credentials');
       await renderPathwayDetailPage();
-      expect(getObserver().options.rootMargin).toBe('-56px 0px 0px 0px');
+      const about = document.getElementById('about') as HTMLElement;
+      const credentials = document.getElementById('credentials') as HTMLElement;
+      setSectionTop(about, -100);
+      setSectionTop(credentials, 56);
+      const replaceState = jest.spyOn(window.history, 'replaceState');
 
-      jest.restoreAllMocks();
-      await renderPathwayDetailPage();
-      expect(getObserver().options.rootMargin).toBe('-0px 0px 0px 0px');
+      fireWindowEvent('scroll');
+
+      expect(window.location.href).toBe('http://localhost/catalog/pathways/pathway-1?tab=courses#credentials');
+      expect(replaceState).not.toHaveBeenCalled();
     });
 
-    it('writes the measured panel height to the page and rebuilds the observer', async () => {
+    it('uses the stylesheet nav height when layout measurement is zero', async () => {
       await renderPathwayDetailPage();
+      const page = document.querySelector('.pathway-detail-page') as HTMLElement;
+      const about = document.getElementById('about') as HTMLElement;
+      const credentials = document.getElementById('credentials') as HTMLElement;
 
+      expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe('');
+      setSectionTop(about, 100);
+      setSectionTop(credentials, 56);
+      fireWindowEvent('scroll');
+
+      expectCurrentSection('credentials');
+    });
+
+    it('writes the measured nav height to the page on resize', async () => {
+      await renderPathwayDetailPage();
       const page = document.querySelector('.pathway-detail-page') as HTMLElement;
       const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
+      const about = document.getElementById('about') as HTMLElement;
+      const credentials = document.getElementById('credentials') as HTMLElement;
+      setSectionTop(about, 100);
+      setSectionTop(credentials, 800);
+      jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({
+        top: 40,
+        bottom: 188,
+        height: 148,
+      } as DOMRect);
 
-      expect(getObserver().options.rootMargin).toBe('-56px 0px 0px 0px');
-      expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe('');
-
-      jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ height: 148 } as DOMRect);
-      act(() => {
-        window.dispatchEvent(new Event('resize'));
-      });
+      fireWindowEvent('resize');
 
       expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe('148px');
-      expect(getObserver().options.rootMargin).toBe('-148px 0px 0px 0px');
-      expect(MockIntersectionObserver.instances).toHaveLength(2);
-      expect(MockIntersectionObserver.instances[0].disconnect).toHaveBeenCalled();
-
-      act(() => {
-        window.dispatchEvent(new Event('resize'));
-      });
-      expect(MockIntersectionObserver.instances).toHaveLength(2);
-    });
-
-    it('observes each of the two sections once and disconnects on unmount', async () => {
-      const { unmount } = await renderPathwayDetailPage();
-      const observer = getObserver();
-
-      expect(observer.observe).toHaveBeenCalledTimes(2);
-      expect(observer.observe.mock.calls.map(([section]) => (section as HTMLElement).id)).toEqual([
-        'about',
-        'credentials',
-      ]);
-
-      unmount();
-      expect(observer.disconnect).toHaveBeenCalledTimes(1);
     });
 
     it('does nothing when the page layout is absent', () => {
       const { result, unmount } = renderHook(() => usePathwayNavigation());
 
-      expect(MockIntersectionObserver.instances).toHaveLength(0);
       expect(result.current.isNavSticky).toBe(false);
+      expect(result.current.activeSection).toBe('about');
 
       unmount();
+    });
+
+    it('stops listening after unmount', async () => {
+      const { unmount } = await renderPathwayDetailPage();
+      const credentials = document.getElementById('credentials') as HTMLElement;
+      unmount();
+
+      window.history.replaceState(null, '', '/catalog/pathways/pathway-1');
+      const replaceState = jest.spyOn(window.history, 'replaceState');
+      setSectionTop(credentials, 56);
+      fireWindowEvent('scroll');
+      fireWindowEvent('resize');
+
+      expect(replaceState).not.toHaveBeenCalled();
+    });
+
+    it('activates credentials at the bottom when its top never reaches the sticky boundary', async () => {
+      await renderPathwayDetailPage();
+      const about = document.getElementById('about') as HTMLElement;
+      const credentials = document.getElementById('credentials') as HTMLElement;
+      const restorePageMetrics = installPageMetrics(1000, 768, 1768);
+
+      try {
+        setSectionTop(about, -250);
+        setSectionTop(credentials, 400);
+        fireWindowEvent('scroll');
+
+        expectCurrentSection('credentials');
+        expect(window.location.hash).toBe('#credentials');
+        expectShareUrlsOnCurrentAddress();
+      } finally {
+        restorePageMetrics();
+      }
     });
 
     describe('deep-link alignment', () => {
@@ -830,95 +809,105 @@ describe('PathwayDetailPage', () => {
       });
 
       it.each([
-        {
-          label: 'pinned',
-          navRect: { top: 0, bottom: 143, height: 143 },
-          aboutTop: -200,
-          credentialsTop: 143,
-          firstEntries: ['credentials'] as const,
-          scrollBeforeFirstDelivery: true,
-          aboutTopAfterScroll: 143,
-        },
-        {
-          label: 'clamped',
-          navRect: null,
-          aboutTop: 0,
-          credentialsTop: 500,
-          firstEntries: ['about', 'credentials'] as const,
-          scrollBeforeFirstDelivery: false,
-          aboutTopAfterScroll: 56,
-        },
+        { label: 'desktop', stickyHeight: 148 },
+        { label: 'mobile', stickyHeight: 220 },
       ])(
-        'keeps a cold #credentials deep link through the first observer when $label, then follows a scroll to About',
-        async ({
-          navRect,
-          aboutTop,
-          credentialsTop,
-          firstEntries,
-          scrollBeforeFirstDelivery,
-          aboutTopAfterScroll,
-        }) => {
-          window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
+        'realigns a first click after the sticky summary grows on $label',
+        async ({ stickyHeight }) => {
           await renderPathwayDetailPage();
-
-          const about = document.getElementById('about') as HTMLElement;
-          const credentials = document.getElementById('credentials') as HTMLElement;
-          expect(scrollIntoView.mock.instances[0]).toBe(credentials);
-
           const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
-          if (navRect) {
-            jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue(navRect as DOMRect);
-          }
-          setSectionTop(about, aboutTop);
-          setSectionTop(credentials, credentialsTop);
-          if (scrollBeforeFirstDelivery) {
-            act(() => {
-              window.dispatchEvent(new Event('scroll'));
-            });
-          }
-          fireIntersections(
-            ...firstEntries.map((id) => makeEntry(id === 'about' ? about : credentials, true)),
-          );
-          expect(window.location.hash).toBe('#credentials');
-          expectCurrentSection('credentials');
+          const page = document.querySelector('.pathway-detail-page') as HTMLElement;
+          const credentials = document.getElementById('credentials') as HTMLElement;
+          const offsetsAtScroll: string[] = [];
+          let scrolled = false;
 
-          setSectionTop(about, aboutTopAfterScroll);
-          setSectionTop(credentials, -100);
-          act(() => {
-            window.dispatchEvent(new Event('scroll'));
+          jest.spyOn(nav, 'getBoundingClientRect').mockImplementation(() => {
+            const summaryMounted = nav.querySelector('.pathway-detail-nav-summary') !== null;
+            if (summaryMounted) {
+              return { top: -1, bottom: stickyHeight, height: stickyHeight } as DOMRect;
+            }
+            return scrolled
+              ? ({ top: 0, bottom: 56, height: 56 } as DOMRect)
+              : ({ top: 200, bottom: 256, height: 56 } as DOMRect);
           });
-          fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
-          expect(window.location.hash).toBe('#about');
-          expectCurrentSection('about');
+          scrollIntoView.mockImplementation(() => {
+            offsetsAtScroll.push(page.style.getPropertyValue('--pathway-detail-nav-height'));
+            scrolled = true;
+          });
+
+          await userEvent.click(sectionLink('credentials'));
+          expect(scrollIntoView).toHaveBeenCalledTimes(1);
+          expect(scrollIntoView.mock.instances[0]).toBe(credentials);
+          expect(window.location.hash).toBe('#credentials');
+
+          fireWindowEvent('scroll');
+
+          expect(document.querySelector('.pathway-detail-nav-summary')).toBeInTheDocument();
+          expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe(`${stickyHeight}px`);
+          expect(scrollIntoView).toHaveBeenCalledTimes(2);
+          expect(scrollIntoView.mock.instances).toEqual([credentials, credentials]);
+          scrollIntoView.mock.calls.forEach(([options]) => {
+            expect(options).toEqual({ block: 'start', behavior: 'instant' });
+          });
+          expect(offsetsAtScroll).toEqual(['56px', `${stickyHeight}px`]);
+          expectCurrentSection('credentials');
+          expectShareUrlsOnCurrentAddress();
         },
       );
 
-      it('keeps a cold #credentials deep link when a rebuild precedes the first delivery', async () => {
+      it('aligns an initial #credentials deep link after the sticky summary grows', async () => {
+        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
+        const offsetsAtScroll: string[] = [];
+        let scrolled = false;
+        const originalGetBoundingClientRect = Element.prototype.getBoundingClientRect;
+        jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+          if (!this.classList?.contains('pathway-detail-nav')) {
+            return originalGetBoundingClientRect.call(this);
+          }
+          const summaryMounted = document.querySelector('.pathway-detail-nav-summary') !== null;
+          if (summaryMounted) {
+            return { top: -1, bottom: 148, height: 148 } as DOMRect;
+          }
+          return scrolled
+            ? ({ top: 0, bottom: 56, height: 56 } as DOMRect)
+            : ({ top: 200, bottom: 256, height: 56 } as DOMRect);
+        });
+        scrollIntoView.mockImplementation(() => {
+          const page = document.querySelector<HTMLElement>('.pathway-detail-page');
+          offsetsAtScroll.push(page?.style.getPropertyValue('--pathway-detail-nav-height') ?? '');
+          scrolled = true;
+        });
+
+        await renderPathwayDetailPage();
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
+
+        const credentials = document.getElementById('credentials') as HTMLElement;
+        const page = document.querySelector('.pathway-detail-page') as HTMLElement;
+        expect(document.querySelector('.pathway-detail-nav-summary')).toBeInTheDocument();
+        expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe('148px');
+        expect(scrollIntoView.mock.instances).toEqual([credentials, credentials]);
+        expect(offsetsAtScroll).toEqual(['56px', '148px']);
+        expectCurrentSection('credentials');
+        expect(window.location.hash).toBe('#credentials');
+      });
+
+      it('keeps an initial #credentials deep link until the user scrolls to About', async () => {
         window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
         await renderPathwayDetailPage();
-        const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
         const about = document.getElementById('about') as HTMLElement;
         const credentials = document.getElementById('credentials') as HTMLElement;
 
-        expect(scrollIntoView.mock.instances).toEqual([credentials]);
-
-        // The summary grows the pinned bar before the observer delivers an entry.
-        jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({ top: -1, bottom: 148, height: 148 } as DOMRect);
-        act(() => {
-          window.dispatchEvent(new Event('scroll'));
-        });
-        expect(MockIntersectionObserver.instances).toHaveLength(2);
-        expect(MockIntersectionObserver.instances[0].disconnect).toHaveBeenCalled();
-
-        setSectionTop(about, 148);
-        setSectionTop(credentials, 1200);
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, true));
-        expect(window.location.hash).toBe('#credentials');
+        expect(scrollIntoView.mock.instances[0]).toBe(credentials);
         expectCurrentSection('credentials');
+        expect(window.location.hash).toBe('#credentials');
 
-        fireIntersections(makeEntry(about, true), makeEntry(credentials, false));
-        expect(window.location.hash).toBe('#about');
+        setSectionTop(about, 56);
+        setSectionTop(credentials, 800);
+        fireWindowEvent('scroll');
+
         expectCurrentSection('about');
+        expect(window.location.hash).toBe('#about');
+        expectShareUrlsOnCurrentAddress();
       });
 
       it('ignores a missing deep-link target when only some sections are rendered', () => {
@@ -935,9 +924,6 @@ describe('PathwayDetailPage', () => {
 
           try {
             expect(scrollIntoView).not.toHaveBeenCalled();
-            const observer = getObserver();
-            expect(observer.observe).toHaveBeenCalledTimes(1);
-            expect((observer.observe.mock.calls[0][0] as HTMLElement).id).toBe('about');
           } finally {
             hook.unmount();
           }
@@ -945,61 +931,7 @@ describe('PathwayDetailPage', () => {
           fixture.unmount();
         }
       });
-
-      it('re-aligns a cold deep link after the pinned summary grows the nav', async () => {
-        const originalGetBoundingClientRect = Element.prototype.getBoundingClientRect;
-        jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-          if (!this.classList?.contains('pathway-detail-nav')) {
-            return originalGetBoundingClientRect.call(this);
-          }
-          const summaryMounted = document.querySelector('.pathway-detail-nav-summary') !== null;
-          return summaryMounted
-            ? ({ top: -1, bottom: 148, height: 148 } as DOMRect)
-            : ({ top: 0, bottom: 56, height: 56 } as DOMRect);
-        });
-
-        window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
-        await renderPathwayDetailPage();
-
-        // The summary grows the nav after load; wait for the second alignment at 148px.
-        const credentials = document.getElementById('credentials') as HTMLElement;
-        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
-
-        const page = document.querySelector('.pathway-detail-page') as HTMLElement;
-        expect(document.querySelector('.pathway-detail-nav-summary')).toBeInTheDocument();
-        expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe('148px');
-        expect(scrollIntoView.mock.instances).toEqual([credentials, credentials]);
-        scrollIntoView.mock.calls.forEach(([options]) => {
-          expect(options).toEqual({ block: 'start', behavior: 'instant' });
-        });
-
-        act(() => {
-          window.dispatchEvent(new Event('resize'));
-        });
-        expect(scrollIntoView).toHaveBeenCalledTimes(2);
-      });
     });
-  });
-
-  it('renders pathway share copy for the current URL as the address changes', async () => {
-    window.history.replaceState(null, '', '/catalog/pathways/pathway-1');
-    await renderPathwayDetailPage();
-
-    expectShareUrlsOnCurrentAddress();
-
-    // Re-selecting the active About section must still name the synchronized address.
-    const about = document.getElementById('about') as HTMLElement;
-    setSectionTop(about, 56);
-    fireIntersections(makeEntry(about, true));
-    expect(window.location.hash).toBe('#about');
-    expectShareUrlsOnCurrentAddress();
-
-    const credentials = document.getElementById('credentials') as HTMLElement;
-    setSectionTop(about, 250);
-    setSectionTop(credentials, 56);
-    fireIntersections(makeEntry(credentials, true));
-    expect(window.location.hash).toBe('#credentials');
-    expectShareUrlsOnCurrentAddress();
   });
 
   it('synchronizes the address before rendering when a tab is clicked', async () => {
