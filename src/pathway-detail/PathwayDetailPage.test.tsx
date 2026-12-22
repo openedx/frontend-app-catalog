@@ -650,14 +650,20 @@ describe('PathwayDetailPage', () => {
       jest.restoreAllMocks();
     });
 
-    it('keeps a single active tab when scrolling moves off a clicked section', async () => {
+    it('updates the address on tab click and keeps a single active tab when scrolling off it', async () => {
       await renderPathwayDetailPage();
       const aboutLink = sectionLink('about');
       const credentialsLink = sectionLink('credentials');
       const about = document.getElementById('about') as HTMLElement;
       const credentials = document.getElementById('credentials') as HTMLElement;
 
+      await userEvent.click(aboutLink);
+      expect(window.location.hash).toBe('#about');
+      expectShareUrlsOnCurrentAddress();
+
       await userEvent.click(credentialsLink);
+      expect(window.location.hash).toBe('#credentials');
+      expectShareUrlsOnCurrentAddress();
       expectCurrentSection('credentials');
 
       setSectionTop(about, 56);
@@ -673,7 +679,7 @@ describe('PathwayDetailPage', () => {
 
     it('tracks scroll position within subpixel tolerance without adding history entries', async () => {
       window.history.replaceState(null, '', '/catalog/pathways/pathway-1?tab=courses');
-      await renderPathwayDetailPage();
+      const { unmount } = await renderPathwayDetailPage();
       const about = document.getElementById('about') as HTMLElement;
       const credentials = document.getElementById('credentials') as HTMLElement;
       const replaceState = jest.spyOn(window.history, 'replaceState');
@@ -704,26 +710,24 @@ describe('PathwayDetailPage', () => {
       fireWindowEvent('scroll');
       expect(replaceState).toHaveBeenCalledTimes(2);
       expect(window.history.length).toBe(historyLength);
-    });
 
-    it('does not rewrite the URL when the active section already matches the hash', async () => {
+      unmount();
       window.history.replaceState(null, '', '/catalog/pathways/pathway-1?tab=courses#credentials');
       await renderPathwayDetailPage();
-      const about = document.getElementById('about') as HTMLElement;
-      const credentials = document.getElementById('credentials') as HTMLElement;
-      setSectionTop(about, -100);
-      setSectionTop(credentials, 56);
-      const replaceState = jest.spyOn(window.history, 'replaceState');
-
+      const deepLinkedAbout = document.getElementById('about') as HTMLElement;
+      const deepLinkedCredentials = document.getElementById('credentials') as HTMLElement;
+      setSectionTop(deepLinkedAbout, -100);
+      setSectionTop(deepLinkedCredentials, 56);
+      replaceState.mockClear();
       fireWindowEvent('scroll');
-
       expect(window.location.href).toBe('http://localhost/catalog/pathways/pathway-1?tab=courses#credentials');
       expect(replaceState).not.toHaveBeenCalled();
     });
 
-    it('uses the stylesheet nav height when layout measurement is zero', async () => {
+    it('uses the stylesheet nav height as fallback and writes measured height on resize', async () => {
       await renderPathwayDetailPage();
       const page = document.querySelector('.pathway-detail-page') as HTMLElement;
+      const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
       const about = document.getElementById('about') as HTMLElement;
       const credentials = document.getElementById('credentials') as HTMLElement;
 
@@ -733,16 +737,7 @@ describe('PathwayDetailPage', () => {
       fireWindowEvent('scroll');
 
       expectCurrentSection('credentials');
-    });
 
-    it('writes the measured nav height to the page on resize', async () => {
-      await renderPathwayDetailPage();
-      const page = document.querySelector('.pathway-detail-page') as HTMLElement;
-      const nav = document.querySelector('.pathway-detail-nav') as HTMLElement;
-      const about = document.getElementById('about') as HTMLElement;
-      const credentials = document.getElementById('credentials') as HTMLElement;
-      setSectionTop(about, 100);
-      setSectionTop(credentials, 800);
       jest.spyOn(nav, 'getBoundingClientRect').mockReturnValue({
         top: 40,
         bottom: 188,
@@ -752,15 +747,6 @@ describe('PathwayDetailPage', () => {
       fireWindowEvent('resize');
 
       expect(page.style.getPropertyValue('--pathway-detail-nav-height')).toBe('148px');
-    });
-
-    it('does nothing when the page layout is absent', () => {
-      const { result, unmount } = renderHook(() => usePathwayNavigation());
-
-      expect(result.current.isNavSticky).toBe(false);
-      expect(result.current.activeSection).toBe('about');
-
-      unmount();
     });
 
     it('stops listening after unmount', async () => {
@@ -910,7 +896,13 @@ describe('PathwayDetailPage', () => {
         expectShareUrlsOnCurrentAddress();
       });
 
-      it('ignores a missing deep-link target when only some sections are rendered', () => {
+      it('does nothing without a page layout or when the deep-link target is missing', () => {
+        const { result, unmount } = renderHook(() => usePathwayNavigation());
+
+        expect(result.current.isNavSticky).toBe(false);
+        expect(result.current.activeSection).toBe('about');
+        unmount();
+
         window.history.replaceState(null, '', '/catalog/pathways/pathway-1#credentials');
         const fixture = rtlRender(
           <div className="pathway-detail-page">
@@ -932,20 +924,6 @@ describe('PathwayDetailPage', () => {
         }
       });
     });
-  });
-
-  it('synchronizes the address before rendering when a tab is clicked', async () => {
-    await renderPathwayDetailPage();
-    const aboutLink = screen.getByRole('link', { name: messages.aboutNavLink.defaultMessage });
-    const credentialsLink = screen.getByRole('link', { name: messages.credentialsNavLink.defaultMessage });
-
-    await userEvent.click(aboutLink);
-    expect(window.location.hash).toBe('#about');
-    expectShareUrlsOnCurrentAddress();
-
-    await userEvent.click(credentialsLink);
-    expect(window.location.hash).toBe('#credentials');
-    expectShareUrlsOnCurrentAddress();
   });
 
   it('shows the loading state while the record is in flight', async () => {
