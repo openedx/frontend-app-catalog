@@ -1,15 +1,10 @@
 import { Card } from '@openedx/paragon';
 
-import type { ShareTarget } from '@src/generic/share-links';
-
 import SidebarSocial from './sidebar-social/SidebarSocial';
 import SidebarDetails from './sidebar-details/SidebarDetails';
-import type { CourseAboutData } from '../types';
+import type { CourseAboutShareProps } from '../types';
 
-const CourseSidebar = ({ courseAboutData, shareTarget }: {
-  courseAboutData: CourseAboutData;
-  shareTarget?: ShareTarget;
-}) => (
+const CourseSidebar = ({ courseAboutData, shareTarget }: CourseAboutShareProps) => (
   <Card>
     <Card.Section className="p-0">
       {shareTarget?.kind !== 'hidden' && (

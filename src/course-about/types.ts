@@ -1,3 +1,5 @@
+import type { ShareTarget } from '@src/generic/share-links';
+
 export interface CourseGoals {
   selectedGoal: string | null;
   weeklyLearningGoalEnabled: boolean;
@@ -127,6 +129,11 @@ export interface CourseAboutData {
   ocwLinks: OCWLink[];
   prerequisites: string[];
   requirements: string;
+}
+
+export interface CourseAboutShareProps {
+  courseAboutData: CourseAboutData;
+  shareTarget?: ShareTarget;
 }
 
 export type CourseAboutDataPartial = Omit<Pick<CourseAboutData,

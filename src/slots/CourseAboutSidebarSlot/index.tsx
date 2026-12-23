@@ -1,14 +1,10 @@
 import { Slot } from '@openedx/frontend-base';
 
 import CourseSidebar from '@src/course-about/course-sidebar/CourseSidebar';
-import type { CourseAboutData } from '@src/course-about/types';
-import { CURRENT_PAGE_SHARE_TARGET, type ShareTarget } from '@src/generic/share-links';
+import type { CourseAboutShareProps } from '@src/course-about/types';
+import { CURRENT_PAGE_SHARE_TARGET } from '@src/generic/share-links';
 
-export interface CourseAboutSidebarSlotProps {
-  courseAboutData: CourseAboutData;
-  /** Share policy for this render, forwarded so customizers can honour it. */
-  shareTarget?: ShareTarget;
-}
+export type CourseAboutSidebarSlotProps = CourseAboutShareProps;
 
 const CourseAboutSidebarSlot = ({
   courseAboutData,
