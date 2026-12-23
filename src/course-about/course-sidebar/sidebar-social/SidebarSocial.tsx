@@ -1,24 +1,42 @@
-import { useMemo } from 'react';
 import {
   Tooltip, OverlayTrigger, Card,
 } from '@openedx/paragon';
-import { useIntl } from '@openedx/frontend-base';
+import { getSiteConfig, useIntl } from '@openedx/frontend-base';
 
-import type { CourseAboutData } from '@src/course-about/types';
+import { getStringConfig } from '@src/config';
+import type { CourseAboutShareProps } from '@src/course-about/types';
+import { CURRENT_PAGE_SHARE_TARGET, getShareLinks } from '@src/generic/share-links';
 import CourseAboutSidebarSocialSlot from '@src/slots/CourseAboutSidebarSocialSlot';
-import { getSocialLinks } from './utils';
 import messages from './messages';
 
-const SidebarSocial = ({ courseAboutData }: { courseAboutData: CourseAboutData }) => {
+const SidebarSocial = ({
+  courseAboutData,
+  shareTarget = CURRENT_PAGE_SHARE_TARGET,
+}: CourseAboutShareProps) => {
   const intl = useIntl();
+  const siteName = getSiteConfig().siteName;
 
-  const socialLinks = useMemo(
-    () => getSocialLinks(intl).map((link) => ({
-      ...link,
-      destination: link.destination(courseAboutData),
-    })),
-    [courseAboutData, intl],
-  );
+  // Re-read the current page URL on each render to pick up changes to its #fragment.
+  const links = getShareLinks({
+    twitterLabel: intl.formatMessage(messages.socialSharingTwitter),
+    facebookLabel: intl.formatMessage(messages.socialSharingFacebook),
+    emailLabel: intl.formatMessage(messages.socialSharingEmail),
+    twitterText: url => intl.formatMessage(messages.socialSharingTwitterText, {
+      courseNumber: courseAboutData.displayNumberWithDefault,
+      courseName: courseAboutData.name,
+      platformTwitter: getStringConfig('COURSE_ABOUT_TWITTER_ACCOUNT'),
+      url,
+    }),
+    emailSubject: intl.formatMessage(messages.socialSharingEmailSubject, {
+      siteName,
+    }),
+    emailBody: url => intl.formatMessage(messages.socialSharingEmailBody, {
+      courseNumber: courseAboutData.displayNumberWithDefault,
+      courseName: courseAboutData.name,
+      siteName,
+      url,
+    }),
+  }, shareTarget);
 
   return (
     <OverlayTrigger
@@ -30,7 +48,7 @@ const SidebarSocial = ({ courseAboutData }: { courseAboutData: CourseAboutData }
       )}
     >
       <header>
-        <CourseAboutSidebarSocialSlot socialLinks={socialLinks} />
+        <CourseAboutSidebarSocialSlot socialLinks={links} />
         <Card.Divider />
       </header>
     </OverlayTrigger>

@@ -1,0 +1,13 @@
+// Cap tall hero images and keep section headings visible below the sticky nav.
+.pathway-detail-page {
+  // Updated by usePathwayNavigation to match the sticky panel height.
+  --pathway-detail-nav-height: 56px;
+
+  .pathway-detail-hero-image {
+    max-height: 16rem;
+  }
+
+  .pathway-detail-section {
+    scroll-margin-top: var(--pathway-detail-nav-height);
+  }
+}

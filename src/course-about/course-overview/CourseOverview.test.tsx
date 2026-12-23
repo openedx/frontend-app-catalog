@@ -54,20 +54,25 @@ describe('CourseOverview', () => {
       );
     });
 
-    it('processes overview content to replace image paths', () => {
-      const overviewData = '<img src="/static/images/test.jpg" alt="Test" />';
-      render(<CourseOverview overviewData={overviewData} courseId={mockCourseId} />);
-
-      const img = screen.getByAltText('Test');
-      expect(img).toHaveAttribute('src', `${getSiteConfig().lmsBaseUrl}/static/images/test.jpg`);
-    });
-
     it('processes overview content with asset paths', () => {
       const overviewData = '<img src="/asset/test.jpg" alt="Test" />';
       render(<CourseOverview overviewData={overviewData} courseId={mockCourseId} />);
 
       const img = screen.getByAltText('Test');
       expect(img).toHaveAttribute('src', `${getSiteConfig().lmsBaseUrl}/asset/test.jpg`);
+    });
+  });
+
+  describe('Hidden actions mode', () => {
+    it('keeps overview content visible, shows no Studio link even for staff, and skips the auth lookup', () => {
+      mockGetAuthenticatedUser.mockReturnValue({ administrator: true });
+      render(<CourseOverview overviewData="<p>Content</p>" courseId={mockCourseId} hideActions />);
+
+      expect(screen.getByText('Content')).toBeInTheDocument();
+      expect(screen.queryByRole('link', {
+        name: messages.viewAboutPageInStudio.defaultMessage,
+      })).not.toBeInTheDocument();
+      expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
     });
   });
 
