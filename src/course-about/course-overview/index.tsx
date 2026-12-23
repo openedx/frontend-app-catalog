@@ -14,7 +14,7 @@ export const CourseOverview = ({ overviewData, courseId, hideActions = false }: 
   const isGlobalStaff = !hideActions && !!getAuthenticatedUser()?.administrator;
   const isExtraSmall = useMediaQuery({ maxWidth: breakpoints.extraSmall.maxWidth });
 
-  const processedOverviewData = processOverviewContent(overviewData);
+  const processedOverviewData = processOverviewContent(overviewData, getSiteConfig().lmsBaseUrl);
   const hasOverviewContent = processedOverviewData.trim().length > 0;
 
   if (!hasOverviewContent) {
