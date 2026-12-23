@@ -152,4 +152,33 @@ describe('SidebarSocial', () => {
       expect(screen.getByText(messages.socialSharingEmail.defaultMessage)).toBeInTheDocument();
     });
   });
+
+  it('rebuilds destinations when the page URL changes between renders', () => {
+    const courseData = { ...mockCourseAboutResponse, displayNumberWithDefault: 'CS-101 & 102', name: 'Programming & Algorithms: "Advanced" Topics' };
+    const originalHref = mockLocation.href;
+    const { rerender } = render(<SidebarSocial courseAboutData={courseData} />);
+    const link = (label: string) => new URL(
+      screen.getByText(label).closest('a')?.getAttribute('href') ?? '',
+    );
+    const facebookUrl = () => link(messages.socialSharingFacebook.defaultMessage).searchParams.get('u');
+
+    expect(facebookUrl()).toBe(originalHref);
+    mockLocation.href = `${originalHref}#credentials`;
+    try {
+      rerender(<SidebarSocial courseAboutData={courseData} />);
+      const nextHref = window.location.href;
+      const tweet = link(messages.socialSharingTwitter.defaultMessage).searchParams.get('text');
+      const email = link(messages.socialSharingEmail.defaultMessage);
+      const body = email.searchParams.get('body');
+
+      expect(facebookUrl()).toBe(nextHref);
+      expect(tweet).toContain(nextHref);
+      expect(tweet).toContain(courseData.name);
+      expect(body).toContain(nextHref);
+      expect(body).toContain(courseData.name);
+      expect(email.searchParams.get('subject')).toContain(getSiteConfig().siteName);
+    } finally {
+      mockLocation.href = originalHref;
+    }
+  });
 });
