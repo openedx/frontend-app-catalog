@@ -9,6 +9,10 @@ import { SIDEBAR_DETAIL_KEYS } from './constants';
 import type { CourseAboutData } from '../../types';
 import messages from './messages';
 
+const formatOptionalDate = (date: string | null | undefined, intl: IntlShape) => (
+  date ? formatDate(date, intl) : ''
+);
+
 /**
  * Generates an array of sidebar detail objects for course information display.
  * Each detail object contains metadata about a specific course attribute.
@@ -28,14 +32,14 @@ export const getSidebarDetails = (
     key: SIDEBAR_DETAIL_KEYS.START_DATE,
     icon: EventIcon,
     label: intl.formatMessage(messages.classesStart),
-    value: formatDate(((courseAboutData.advertisedStart || courseAboutData.start) ?? ''), intl),
-    show: !courseAboutData.startDateIsStillDefault,
+    value: formatOptionalDate(courseAboutData.advertisedStart || courseAboutData.start, intl),
+    show: !courseAboutData.startDateIsStillDefault && !!(courseAboutData.advertisedStart || courseAboutData.start),
   },
   {
     key: SIDEBAR_DETAIL_KEYS.END_DATE,
     icon: EventIcon,
     label: intl.formatMessage(messages.classesEnd),
-    value: formatDate((courseAboutData.end ?? ''), intl),
+    value: formatOptionalDate(courseAboutData.end, intl),
     show: !!courseAboutData.end,
   },
   {
