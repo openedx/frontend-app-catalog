@@ -16,13 +16,7 @@ import type { PathwayCourse } from './types';
 /** Course IDs defined by the static pathway fixture. */
 const fixtureCourseIds = new Set(mockPathwayDetailData.courses.map(({ id }) => id));
 
-/**
- * URL of a course's About page as the site routes it, or null when the site
- * does not register the route. The modal passes it to the shared share-link
- * resolver, which makes relative URLs absolute and hides unusable ones; a
- * missing route hides the modal's share controls instead of sharing the
- * pathway URL.
- */
+// Null when the site has no route: the share-link resolver then hides the share controls instead of sharing the pathway URL.
 const getCourseAboutUrl = (course: PathwayCourse): string | null => (
   resolveRouteByRole(courseAboutRole, { courseId: course.id })?.url ?? null
 );
@@ -32,24 +26,17 @@ interface PathwayCourseModalContentProps {
   shareUrl: string | null;
 }
 
-/**
- * Course About content for the selected course, fetched while the dialog is
- * open. Mounted only in that case, so a closed dialog issues no request and the
- * fetch never sees an empty course ID.
- */
+// Mounted only while open, so a closed dialog makes no request.
 const PathwayCourseModalFetchedContent = ({ course, shareUrl }: PathwayCourseModalContentProps) => {
   const intl = useIntl();
   const { data: courseAboutData, isPending } = useCourseAboutData(course.id);
 
-  // Pending, not isLoading: a query that cannot start yet (e.g. offline) has no
-  // data and no error, and must not render an empty dialog body.
+  // Pending, not isLoading: an offline query has no data and no error yet.
   if (isPending) {
     return <LoadingSpinner />;
   }
 
-  // A failed background refetch keeps the cached record; with nothing to show, a
-  // failure and a completed query that returned no record are equally unrenderable,
-  // so both replace the body with the error instead of leaving it empty.
+  // A failed background refetch keeps cached data; with nothing to show, failure and an empty result both render the error.
   if (!courseAboutData) {
     return (
       <Alert variant="danger">
@@ -63,15 +50,9 @@ const PathwayCourseModalFetchedContent = ({ course, shareUrl }: PathwayCourseMod
   return <CourseAboutBody courseAboutData={courseAboutData} hideActions shareUrl={shareUrl} />;
 };
 
-/**
- * Fixture courses render without fetching, so the shared Course About cache
- * entry the standalone page reads stays untouched.
- */
 const PathwayCourseModalContent = ({ course, shareUrl }: PathwayCourseModalContentProps) => {
   if (fixtureCourseIds.has(course.id)) {
-    // shortcut: modal-only, the dialog renders one shared fixture for every fixture course ID
-    // because pathway course IDs are static slugs the LMS cannot resolve, while the standalone
-    // Course About page still fetches; drop this when the pathway API supplies real LMS course IDs.
+    // shortcut: every fixture course ID renders the shared fixture without fetching, so the standalone page's cache stays untouched; pathway IDs are static slugs the LMS cannot resolve; drop this when the pathway API supplies real LMS course IDs.
     return (
       <CourseAboutBody
         courseAboutData={{ ...mockCourseAboutResponse, id: course.id }}
@@ -105,15 +86,13 @@ export const PathwayCourseModal = ({ pathwayName, course, onClose }: PathwayCour
       size="xl"
       variant="dark"
       isOverflowVisible={false}
-      // Near-full-screen below the md breakpoint while keeping the close
-      // control; the default 80vh cap plus the internally scrollable
-      // ModalDialog.Body bounds the dialog on larger screens.
+      // Near-full-screen below md; the default 80vh cap and scrollable body bound it on larger screens.
       isFullscreenOnMobile
     >
       {course && (
         <>
           <ModalDialog.Header className="bg-primary">
-            {/* Not a heading: the banner only names the pathway context, so it stays out of the heading outline. */}
+            {/* Not a heading: it only names the pathway context, not part of the heading outline. */}
             <ModalDialog.Title as="p">
               {intl.formatMessage(messages.courseModalContextBanner, {
                 pathwayName: <strong>{pathwayName}</strong>,

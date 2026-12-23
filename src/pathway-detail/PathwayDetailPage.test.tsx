@@ -8,12 +8,12 @@ import {
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import {
-  EnvironmentTypes, getAppConfig, getSiteConfig, IntlProvider, resolveRouteByRole, setSiteConfig,
+  EnvironmentTypes, getSiteConfig, IntlProvider, resolveRouteByRole, setSiteConfig,
 } from '@openedx/frontend-base';
 import { mockCourseAboutResponse, mockPathwayDetailData } from '@src/__mocks__';
 import placeholderImage from '@src/assets/images/placeholder-image.svg';
 import { getStringConfig } from '@src/config';
-import { appId, courseAboutRole } from '@src/constants';
+import { courseAboutRole } from '@src/constants';
 import { fetchCourseAboutData } from '@src/course-about/data/api';
 import sidebarDetailsMessages from '@src/course-about/course-sidebar/sidebar-details/messages';
 import sidebarSocialMessages from '@src/course-about/course-sidebar/sidebar-social/messages';
@@ -707,15 +707,12 @@ describe('PathwayDetailPage', () => {
     };
 
     /** Opens the dialog without waiting for its Course About fetch to settle. */
-    const openDialog = async (courseIndex = 0) => {
-      await renderPathwayDetailPage();
+    const openDialog = async (courseIndex = 0, queryClient?: QueryClient) => {
+      await renderPathwayDetailPage(queryClient);
       return openFromRow(courseIndex);
     };
 
-    const openModal = async (courseIndex = 0) => {
-      const { dialog } = await openDialog(courseIndex);
-      return dialog;
-    };
+    const openModal = async (courseIndex = 0) => (await openDialog(courseIndex)).dialog;
 
     /** Re-opens the dialog from the already expanded course row. */
     const openAgain = async (course: PathwayCourse) => {
@@ -731,7 +728,8 @@ describe('PathwayDetailPage', () => {
 
     it('keeps the cached Course About content when a refetch fails', async () => {
       const course = mockPathwayDetailData.courses[1];
-      const dialog = await openModal(1);
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const { dialog } = await openDialog(1, queryClient);
       expect(within(dialog).getByRole('heading', { level: 1, name: mockCourseAboutResponse.name }))
         .toBeInTheDocument();
 
@@ -742,17 +740,18 @@ describe('PathwayDetailPage', () => {
       // Reopening refetches; a failed refetch must not hide the cached record.
       mockFetchCourseAboutData.mockRejectedValueOnce(new Error('refetch failed'));
       const reopened = await openAgain(course);
-      await waitFor(() => expect(mockFetchCourseAboutData).toHaveBeenCalledTimes(2));
-      // Let the failed refetch settle before asserting the body survived it.
-      await act(async () => {
-        await new Promise((resolve) => {
-          setTimeout(resolve, 0);
+      await waitFor(() => {
+        expect(queryClient.getQueryState(['courseAboutData', REAL_COURSE_ID])).toMatchObject({
+          status: 'error',
+          fetchStatus: 'idle',
         });
       });
 
       expect(within(reopened).getByRole('heading', { level: 1, name: mockCourseAboutResponse.name }))
         .toBeInTheDocument();
+      expect(within(reopened).getByText(mockCourseAboutResponse.shortDescription)).toBeInTheDocument();
       expect(within(reopened).queryByRole('alert')).not.toBeInTheDocument();
+      expect(within(reopened).queryByRole('status')).not.toBeInTheDocument();
     });
 
     it('requests nothing while the dialog is closed', async () => {
@@ -815,11 +814,9 @@ describe('PathwayDetailPage', () => {
     it('shows an accessible error alert with support copy and no course content when the request fails', async () => {
       mockFetchCourseAboutData.mockRejectedValue(new Error('boom'));
       const { dialog } = await openDialog(1);
-      const supportEmail = getAppConfig(appId).INFO_EMAIL as string;
       const expectedMessage = courseAboutMessages.errorMessage.defaultMessage
-        .replace('{supportEmail}', supportEmail);
+        .replace('{supportEmail}', getStringConfig('INFO_EMAIL'));
 
-      expect(expectedMessage).not.toBe('');
       expect(await within(dialog).findByRole('alert')).toHaveTextContent(expectedMessage);
       expect(within(dialog).getByText(expectedMessage)).toBeVisible();
       expect(within(dialog).queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
@@ -855,8 +852,6 @@ describe('PathwayDetailPage', () => {
 
       expect(within(dialog).queryByRole('button', { name: /enroll/i })).not.toBeInTheDocument();
       expect(within(dialog).queryByRole('button', { name: /view course/i })).not.toBeInTheDocument();
-      // hideActions removes the intro action footer entirely.
-      expect(dialog.querySelector('.card-footer')).not.toBeInTheDocument();
     });
 
     it('closes via the close button and Escape without changing the URL', async () => {

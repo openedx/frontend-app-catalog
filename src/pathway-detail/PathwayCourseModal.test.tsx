@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import {
-  act, render, screen, waitFor, within,
+  render, screen, waitFor, within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -107,33 +107,11 @@ describe('PathwayCourseModal', () => {
     expect(within(dialog).queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(within(dialog).queryByText(mockCourseAboutResponse.shortDescription)).not.toBeInTheDocument();
 
-    expect(screen.getByRole('dialog', { name: dialogName })).toBeInTheDocument();
+    expect(dialog).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the rendered course when a background refetch fails', async () => {
-    mockFetchCourseAboutData.mockResolvedValueOnce(mockCourseAboutResponse);
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    renderModal(jest.fn(), COURSE, queryClient);
-
-    const dialog = await screen.findByRole('dialog', { name: dialogName });
-    await within(dialog).findByRole('heading', { level: 1, name: mockCourseAboutResponse.name });
-
-    // The refetch fails while the cached record is still on screen.
-    mockFetchCourseAboutData.mockRejectedValueOnce(new Error('offline'));
-    await act(async () => {
-      await queryClient.invalidateQueries({ queryKey: ['courseAboutData', COURSE.id] });
-    });
-
-    expect(mockFetchCourseAboutData).toHaveBeenCalledTimes(2);
-    expect(within(dialog).getByRole('heading', { level: 1, name: mockCourseAboutResponse.name }))
-      .toBeInTheDocument();
-    expect(within(dialog).getByText(mockCourseAboutResponse.shortDescription)).toBeInTheDocument();
-    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('shares the exact external course About URL from the modal', async () => {
