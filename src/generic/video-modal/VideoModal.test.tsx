@@ -44,6 +44,41 @@ describe('<VideoModal />', () => {
     expect(videoModalProps.close).toHaveBeenCalledTimes(1);
   });
 
+  it('uses the localized label for the visible Close button after the embedded player', async () => {
+    const user = userEvent.setup();
+    const { getByRole, getByTitle } = render(
+      <IntlProvider locale="en" messages={{ 'catalog.video-modal.close': 'Dismiss player' }}>
+        <ActualVideoModal {...videoModalProps}>
+          <iframe title="Player" />
+        </ActualVideoModal>
+      </IntlProvider>,
+    );
+
+    const player = getByTitle('Player');
+    const closeButton = getByRole('button', { name: 'Dismiss player' });
+    expect(closeButton).toBeVisible();
+    expect(player.compareDocumentPosition(closeButton)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await user.click(closeButton);
+    expect(videoModalProps.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('can be dismissed by tabbing forward from the content and pressing Enter', async () => {
+    const user = userEvent.setup();
+    const { getByRole } = render(
+      <VideoModal {...videoModalProps}>
+        <button type="button">Player control</button>
+      </VideoModal>,
+    );
+
+    await user.click(getByRole('button', { name: 'Player control' }));
+    await user.tab();
+    expect(getByRole('button', { name: 'Close video' })).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    expect(videoModalProps.close).toHaveBeenCalledTimes(1);
+  });
+
   it('renders modal with correct size', () => {
     const { getByRole } = render(<VideoModal {...videoModalProps} />);
     const modal = getByRole('dialog');

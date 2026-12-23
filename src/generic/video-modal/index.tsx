@@ -18,9 +18,13 @@ export const VideoModal = ({
       onClose={close}
       hasCloseButton={false}
       isOverflowVisible={false}
-      className="bg-transparent shadow-none"
     >
       {children}
+      <ModalDialog.Footer>
+        <ModalDialog.CloseButton>
+          {intl.formatMessage(messages.closeVideo)}
+        </ModalDialog.CloseButton>
+      </ModalDialog.Footer>
     </ModalDialog>
   );
 };
