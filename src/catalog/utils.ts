@@ -43,6 +43,10 @@ export const transformAggregationsToFilterChoices = (aggregations: Aggregations 
         return getLanguageName(termKey, intl.locale);
       }
 
+      if (key === 'org') {
+        return termKey;
+      }
+
       return capitalize(termKey);
     };
 

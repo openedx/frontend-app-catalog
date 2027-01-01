@@ -141,6 +141,26 @@ describe('Catalog Search Data Layer', () => {
       expect(result.aggs.org.terms).toEqual({ 'open-edx': 1 });
     });
 
+    it('should preserve mixed-case org aggregation term keys (guard)', async () => {
+      const mockPost = jest.fn().mockResolvedValue({
+        data: {
+          ...mockCatalogSearchResponse,
+          aggs: {
+            org: {
+              terms: { OpenedX: 1, E2E: 3 },
+              total: 4,
+              other: 0,
+            },
+          },
+        },
+      });
+      mockGetAuthenticatedHttpClient.mockReturnValue({ post: mockPost });
+
+      const result = await fetchCatalogSearch({});
+
+      expect(result.aggs.org.terms).toEqual({ OpenedX: 1, E2E: 3 });
+    });
+
     it('should preserve category aggregation labels', async () => {
       const mockPost = jest.fn().mockResolvedValue({
         data: {
