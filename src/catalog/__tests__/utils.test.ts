@@ -92,15 +92,36 @@ describe('utils', () => {
 
       expect(orgColumn?.filterChoices).toHaveLength(2);
       expect(orgColumn?.filterChoices).toContainEqual({
-        name: 'Dev',
+        name: 'dev',
         number: 3,
         value: 'dev',
       });
       expect(orgColumn?.filterChoices).toContainEqual({
-        name: 'Openedx',
+        name: 'openedx',
         number: 2,
         value: 'openedx',
       });
+    });
+
+    it('should preserve case for organization facet labels and values', () => {
+      const aggs = {
+        org: {
+          terms: {
+            OpenedX: 1,
+            E2E: 3,
+            E2EAUTHZMUCNHJIJO0: 1,
+          },
+        },
+      };
+
+      const result = transformAggregationsToFilterChoices(aggs, intl);
+      const orgColumn = result.find(col => col.accessor === 'org');
+
+      expect(orgColumn?.filterChoices).toEqual([
+        { name: 'OpenedX', number: 1, value: 'OpenedX' },
+        { name: 'E2E', number: 3, value: 'E2E' },
+        { name: 'E2EAUTHZMUCNHJIJO0', number: 1, value: 'E2EAUTHZMUCNHJIJO0' },
+      ]);
     });
 
     it('should use the aggregation labels for category filter choice names', () => {
