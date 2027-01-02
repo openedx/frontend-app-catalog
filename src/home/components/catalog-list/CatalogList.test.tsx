@@ -265,4 +265,56 @@ describe('<CatalogList />', () => {
     const { container } = render(<CatalogList />);
     expect(container.firstChild).toBeNull();
   });
+
+  it('renders the list when NON_BROWSABLE_COURSES is string "false"', () => {
+    mockUseCatalogSearch.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: mockCatalogSearchResponse,
+    });
+
+    mockedGetAppConfig.mockReturnValue({
+      ...actualGetAppConfig(appId),
+      // Simulates hand-written config where a boolean key is mistakenly a string.
+      NON_BROWSABLE_COURSES: 'false' as unknown as boolean,
+    });
+
+    render(<CatalogList />);
+    expect(screen.getByTestId('catalog-list')).toBeInTheDocument();
+  });
+
+  it('renders the list when NON_BROWSABLE_COURSES is string "true"', () => {
+    mockUseCatalogSearch.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: mockCatalogSearchResponse,
+    });
+
+    mockedGetAppConfig.mockReturnValue({
+      ...actualGetAppConfig(appId),
+      NON_BROWSABLE_COURSES: 'true' as unknown as boolean,
+    });
+
+    render(<CatalogList />);
+    expect(screen.getByTestId('catalog-list')).toBeInTheDocument();
+  });
+
+  it.each([false, undefined])(
+    'renders the list when NON_BROWSABLE_COURSES is %p',
+    (value) => {
+      mockUseCatalogSearch.mockReturnValue({
+        isLoading: false,
+        isError: false,
+        data: mockCatalogSearchResponse,
+      });
+
+      mockedGetAppConfig.mockReturnValue({
+        ...actualGetAppConfig(appId),
+        NON_BROWSABLE_COURSES: value,
+      });
+
+      render(<CatalogList />);
+      expect(screen.getByTestId('catalog-list')).toBeInTheDocument();
+    },
+  );
 });

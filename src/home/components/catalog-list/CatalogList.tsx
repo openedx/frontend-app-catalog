@@ -73,7 +73,7 @@ const CatalogList = () => {
     );
   }
 
-  if (getAppConfig(appId).NON_BROWSABLE_COURSES) {
+  if (getAppConfig(appId).NON_BROWSABLE_COURSES === true) {
     return null;
   }
 
